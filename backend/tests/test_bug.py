@@ -43,7 +43,7 @@ def bug_nel_database(sql, utente_id=IO, titolo="Manca numpy", errore=ERRORE_NUMP
     return bug_id
 
 
-def test_livello_1_crea_un_bug(client, sql):
+def test_crea_bug(client, sql):
     risposta = client.post("/bug", json=NUOVO)
     assert risposta.status_code == 201, "POST /bug risponde 201 (Created): status_code=201 nella rotta"
     bug = risposta.json()
@@ -59,54 +59,54 @@ def test_livello_1_crea_un_bug(client, sql):
     assert righe[0]["utente_id"] == IO, "Il bug è dell'utente corrente (utente_corrente)"
 
 
-def test_livello_1_titolo_dall_ultima_riga(client):
+def test_crea_bug_titolo_dall_ultima_riga(client):
     bug = crea(client)
     assert bug["titolo"] == "ModuleNotFoundError: No module named 'numpy'", \
         "Senza titolo, il titolo è l'ultima riga dell'errore"
 
 
-def test_livello_1_titolo_ignora_le_righe_vuote_in_fondo(client):
+def test_crea_bug_titolo_ignora_le_righe_vuote_in_fondo(client):
     bug = crea(client, errore=ERRORE_NUMPY + "\n\n  \n")
     assert bug["titolo"] == "ModuleNotFoundError: No module named 'numpy'", \
         "L'ultima riga è l'ultima che non è vuota (e senza spazi ai lati)"
 
 
-def test_livello_1_titolo_vuoto_come_assente(client):
+def test_crea_bug_titolo_di_soli_spazi(client):
     bug = crea(client, titolo="   ")
     assert bug["titolo"] == "ModuleNotFoundError: No module named 'numpy'", \
         "Un titolo fatto solo di spazi vale come nessun titolo"
 
 
-def test_livello_1_titolo_scelto(client):
+def test_crea_bug_titolo_scelto(client):
     bug = crea(client, titolo="Manca numpy")
     assert bug["titolo"] == "Manca numpy", "Se l'utente scrive il titolo, resta il suo"
 
 
-def test_livello_1_titolo_automatico_tagliato_a_80(client):
+def test_crea_bug_titolo_automatico_tagliato_a_80(client):
     riga = "E" * 100
     bug = crea(client, errore=riga)
     assert bug["titolo"] == riga[:80], "Il titolo automatico si taglia a 80 caratteri"
 
 
-def test_livello_1_titolo_scelto_troppo_lungo(client):
+def test_crea_bug_titolo_troppo_lungo(client):
     risposta = client.post("/bug", json={**NUOVO, "titolo": "T" * 81})
     assert risposta.status_code == 422, "Un titolo scritto dall'utente ha al massimo 80 caratteri"
 
 
 @pytest.mark.parametrize("campo", ["errore", "causa", "soluzione"])
-def test_livello_1_campo_obbligatorio_mancante(client, campo):
+def test_crea_bug_campo_obbligatorio_mancante(client, campo):
     senza = {k: v for k, v in NUOVO.items() if k != campo}
     assert client.post("/bug", json=senza).status_code == 422, f"{campo} è obbligatorio"
 
 
 @pytest.mark.parametrize("campo", ["errore", "causa", "soluzione"])
-def test_livello_1_campo_obbligatorio_solo_spazi(client, campo):
+def test_crea_bug_campo_obbligatorio_di_soli_spazi(client, campo):
     risposta = client.post("/bug", json={**NUOVO, campo: "   "})
     assert risposta.status_code == 422, f"{campo} fatto solo di spazi vale come vuoto: 422"
 
 
 @pytest.mark.parametrize("tecnologie", [None, [], ["   "]])
-def test_livello_1_almeno_una_tecnologia(client, tecnologie):
+def test_crea_bug_senza_tecnologie(client, tecnologie):
     corpo = {k: v for k, v in NUOVO.items() if k != "tecnologie"}
     if tecnologie is not None:
         corpo["tecnologie"] = tecnologie
@@ -114,7 +114,7 @@ def test_livello_1_almeno_una_tecnologia(client, tecnologie):
         "Serve almeno una tecnologia, e una tecnologia non può essere vuota"
 
 
-def test_livello_1_tecnologie_minuscole_e_condivise(client, sql):
+def test_crea_bug_tecnologie_minuscole_e_condivise(client, sql):
     crea(client, tecnologie=["Git"])
     bug = crea(client, tecnologie=["git", " GIT "])
     assert bug["tecnologie"] == ["git"], "Git, git e GIT sono la stessa tecnologia, una volta sola"
@@ -123,21 +123,21 @@ def test_livello_1_tecnologie_minuscole_e_condivise(client, sql):
         "Una tecnologia che esiste già si riusa: nella tabella tecnologia c'è una riga sola"
 
 
-def test_livello_1_errore_normalizzato(client, sql):
+def test_crea_bug_errore_normalizzato(client, sql):
     bug = crea(client, errore=ERRORE_NUMPY + "\n")
     riga = sql("SELECT errore_normalizzato FROM bug WHERE id = %s", (bug["id"],))[0]
     assert riga["errore_normalizzato"] == "modulenotfounderror: no module named 'numpy'", \
         "errore_normalizzato è l'ultima riga non vuota dell'errore, in minuscolo"
 
 
-def test_livello_1_prima_ripetizione_con_minuti(client, sql):
+def test_crea_bug_prima_ripetizione_con_minuti(client, sql):
     bug = crea(client, minuti_persi=30)
     righe = sql("SELECT minuti_persi FROM ripetizione WHERE bug_id = %s", (bug["id"],))
     assert len(righe) == 1, "Creando il bug si crea anche la sua prima ripetizione"
     assert righe[0]["minuti_persi"] == 30, "minuti_persi va nella prima ripetizione"
 
 
-def test_livello_1_prima_ripetizione_senza_minuti(client, sql):
+def test_crea_bug_prima_ripetizione_senza_minuti(client, sql):
     bug = crea(client)
     righe = sql("SELECT minuti_persi FROM ripetizione WHERE bug_id = %s", (bug["id"],))
     assert len(righe) == 1, "Creando il bug si crea anche la sua prima ripetizione"
@@ -145,12 +145,12 @@ def test_livello_1_prima_ripetizione_senza_minuti(client, sql):
 
 
 @pytest.mark.parametrize("minuti", [0, 7, 121])
-def test_livello_1_minuti_fissi(client, minuti):
+def test_crea_bug_minuti_non_ammessi(client, minuti):
     risposta = client.post("/bug", json={**NUOVO, "minuti_persi": minuti})
     assert risposta.status_code == 422, "minuti_persi è uno tra 5, 15, 30, 60, 120"
 
 
-def test_livello_2_i_miei_bug(client, sql):
+def test_get_bug_solo_i_miei(client, sql):
     primo = bug_nel_database(sql, titolo="Primo")
     bug_nel_database(sql, utente_id=ALTRO, titolo="Di un altro")
     secondo = bug_nel_database(sql, titolo="Secondo")
@@ -162,13 +162,13 @@ def test_livello_2_i_miei_bug(client, sql):
     assert [b["id"] for b in bugs] == [secondo, primo]
 
 
-def test_livello_2_nessun_bug(client):
+def test_get_bug_lista_vuota(client):
     risposta = client.get("/bug")
     assert risposta.status_code == 200, "Manca la rotta GET /bug"
     assert risposta.json() == [], "Senza bug, GET /bug dà una lista vuota"
 
 
-def test_livello_2_un_bug(client, sql):
+def test_get_un_bug(client, sql):
     bug_id = bug_nel_database(sql, tecnologie=("python", "pip"), ripetizioni=3)
     risposta = client.get(f"/bug/{bug_id}")
     assert risposta.status_code == 200, "Manca la rotta GET /bug/{bug_id}"
@@ -182,11 +182,11 @@ def test_livello_2_un_bug(client, sql):
     assert bug["ripetizioni"] == 3, "ripetizioni è il numero di righe nella tabella ripetizione"
 
 
-def test_livello_2_bug_che_non_esiste(client):
+def test_get_bug_che_non_esiste(client):
     assert client.get("/bug/999").status_code == 404, "Un bug che non esiste: 404"
 
 
-def test_livello_2_bug_di_un_altro(client, sql):
+def test_get_bug_di_un_altro(client, sql):
     bug_id = bug_nel_database(sql, utente_id=ALTRO)
     assert client.get(f"/bug/{bug_id}").status_code == 404, \
         "Il bug di un altro utente non si vede: 404, come se non esistesse"
@@ -201,7 +201,7 @@ MODIFICA = {
 }
 
 
-def test_livello_3_modifica_un_bug(client, sql):
+def test_modifica_bug(client, sql):
     bug_id = bug_nel_database(sql, tecnologie=("python",), ripetizioni=2)
     risposta = client.put(f"/bug/{bug_id}", json=MODIFICA)
     assert risposta.status_code == 200, "Manca la rotta PUT /bug/{bug_id}"
@@ -221,7 +221,7 @@ def test_livello_3_modifica_un_bug(client, sql):
     assert riga["modificato_il"] > riga["creato_il"], "modificato_il diventa l'ora della modifica"
 
 
-def test_livello_3_titolo_vuoto_si_ricalcola(client, sql):
+def test_modifica_bug_titolo_vuoto(client, sql):
     bug_id = bug_nel_database(sql)
     risposta = client.put(f"/bug/{bug_id}", json={**MODIFICA, "titolo": ""})
     assert risposta.status_code == 200, "Manca la rotta PUT /bug/{bug_id}"
@@ -230,7 +230,7 @@ def test_livello_3_titolo_vuoto_si_ricalcola(client, sql):
         "Anche nella modifica, senza titolo si usa l'ultima riga dell'errore"
 
 
-def test_livello_3_stesse_regole_della_creazione(client, sql):
+def test_modifica_bug_dati_non_validi(client, sql):
     bug_id = bug_nel_database(sql)
     risposta = client.put(f"/bug/{bug_id}", json={**MODIFICA, "tecnologie": []})
     assert risposta.status_code == 422, "La modifica ha le stesse regole della creazione"
@@ -238,11 +238,11 @@ def test_livello_3_stesse_regole_della_creazione(client, sql):
     assert risposta.status_code == 422, "La modifica ha le stesse regole della creazione"
 
 
-def test_livello_3_bug_che_non_esiste(client):
+def test_modifica_bug_che_non_esiste(client):
     assert client.put("/bug/999", json=MODIFICA).status_code == 404, "Un bug che non esiste: 404"
 
 
-def test_livello_3_bug_di_un_altro(client, sql):
+def test_modifica_bug_di_un_altro(client, sql):
     bug_id = bug_nel_database(sql, utente_id=ALTRO)
     assert client.put(f"/bug/{bug_id}", json=MODIFICA).status_code == 404, \
         "Il bug di un altro utente non si modifica: 404"
@@ -250,7 +250,7 @@ def test_livello_3_bug_di_un_altro(client, sql):
     assert riga["titolo"] == "Manca numpy", "Il bug dell'altro utente è rimasto com'era"
 
 
-def test_livello_4_cancella_un_bug(client, sql):
+def test_cancella_bug(client, sql):
     bug_id = bug_nel_database(sql, tecnologie=("python",), ripetizioni=2)
     risposta = client.delete(f"/bug/{bug_id}")
     assert risposta.status_code == 204, "DELETE /bug/{bug_id} risponde 204 (No Content)"
@@ -263,18 +263,18 @@ def test_livello_4_cancella_un_bug(client, sql):
         "La tecnologia resta: è condivisa tra tutti"
 
 
-def test_livello_4_bug_che_non_esiste(client):
+def test_cancella_bug_che_non_esiste(client):
     assert client.delete("/bug/999").status_code == 404, "Un bug che non esiste: 404"
 
 
-def test_livello_4_bug_di_un_altro(client, sql):
+def test_cancella_bug_di_un_altro(client, sql):
     bug_id = bug_nel_database(sql, utente_id=ALTRO)
     assert client.delete(f"/bug/{bug_id}").status_code == 404, \
         "Il bug di un altro utente non si cancella: 404"
     assert sql("SELECT id FROM bug WHERE id = %s", (bug_id,)), "Il bug dell'altro utente è ancora lì"
 
 
-def test_livello_5_mi_e_ricapitato(client, sql):
+def test_aggiungi_ripetizione(client, sql):
     bug_id = bug_nel_database(sql)
     risposta = client.post(f"/bug/{bug_id}/ripetizioni", json={"minuti_persi": 15, "commento": "di nuovo!"})
     assert risposta.status_code == 201, "Manca la rotta POST /bug/{bug_id}/ripetizioni (risponde 201)"
@@ -287,7 +287,7 @@ def test_livello_5_mi_e_ricapitato(client, sql):
         "Ora il bug ha due ripetizioni: manca db.commit()?"
 
 
-def test_livello_5_tutto_facoltativo(client, sql):
+def test_aggiungi_ripetizione_senza_dati(client, sql):
     bug_id = bug_nel_database(sql)
     risposta = client.post(f"/bug/{bug_id}/ripetizioni", json={})
     assert risposta.status_code == 201, "Minuti e commento sono facoltativi"
@@ -296,17 +296,17 @@ def test_livello_5_tutto_facoltativo(client, sql):
     assert ripetizione["commento"] is None
 
 
-def test_livello_5_minuti_fissi(client, sql):
+def test_aggiungi_ripetizione_minuti_non_ammessi(client, sql):
     bug_id = bug_nel_database(sql)
     risposta = client.post(f"/bug/{bug_id}/ripetizioni", json={"minuti_persi": 7})
     assert risposta.status_code == 422, "minuti_persi è uno tra 5, 15, 30, 60, 120"
 
 
-def test_livello_5_bug_che_non_esiste(client):
+def test_aggiungi_ripetizione_bug_che_non_esiste(client):
     assert client.post("/bug/999/ripetizioni", json={}).status_code == 404, "Un bug che non esiste: 404"
 
 
-def test_livello_5_bug_di_un_altro(client, sql):
+def test_aggiungi_ripetizione_bug_di_un_altro(client, sql):
     bug_id = bug_nel_database(sql, utente_id=ALTRO)
     assert client.post(f"/bug/{bug_id}/ripetizioni", json={}).status_code == 404, \
         "Sul bug di un altro utente non si aggiungono ripetizioni: 404"

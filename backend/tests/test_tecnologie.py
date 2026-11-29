@@ -17,7 +17,7 @@ def bug_con_tecnologie(sql, utente_id, *nomi):
         sql("INSERT INTO bug_tecnologia (bug_id, tecnologia_id) VALUES (%s, %s)", (bug_id, tecnologia_id))
 
 
-def test_livello_6_le_mie_tecnologie(client, sql):
+def test_get_tecnologie_solo_le_mie(client, sql):
     bug_con_tecnologie(sql, IO, "python", "git")
     bug_con_tecnologie(sql, IO, "python", "pytest")
     bug_con_tecnologie(sql, ALTRO, "java")
@@ -27,14 +27,14 @@ def test_livello_6_le_mie_tecnologie(client, sql):
         "Solo le tecnologie dei miei bug, una volta sola, in ordine alfabetico"
 
 
-def test_livello_6_nessuna_tecnologia(client, sql):
+def test_get_tecnologie_lista_vuota(client, sql):
     bug_con_tecnologie(sql, ALTRO, "java")
     risposta = client.get("/tecnologie")
     assert risposta.status_code == 200, "Manca la rotta GET /tecnologie"
     assert risposta.json() == [], "Senza bug miei, nessuna tecnologia"
 
 
-def test_livello_6_autocompletamento(client, sql):
+def test_get_tecnologie_con_inizio(client, sql):
     bug_con_tecnologie(sql, IO, "python", "pytest", "git", "pip")
     bug_con_tecnologie(sql, ALTRO, "pyspark")
     risposta = client.get("/tecnologie", params={"inizio": "py"})
@@ -42,7 +42,7 @@ def test_livello_6_autocompletamento(client, sql):
         "?inizio=py dà le mie tecnologie che iniziano con py"
 
 
-def test_livello_6_autocompletamento_maiuscole(client, sql):
+def test_get_tecnologie_con_inizio_maiuscolo(client, sql):
     bug_con_tecnologie(sql, IO, "python", "git")
     risposta = client.get("/tecnologie", params={"inizio": "PY"})
     assert risposta.json() == ["python"], "?inizio=PY vale come ?inizio=py"
