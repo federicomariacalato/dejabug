@@ -1,18 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import delete, func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dipendenze import utente_corrente
 from app.modelli import BugDB, BugTecnologiaDB, RipetizioneDB, TecnologiaDB, UtenteDB
+from app.normalizza import normalizza_errore, ultima_riga
 from app.schemi import Bug, BugDati, BugNuovo, Ripetizione, RipetizioneNuova
 
 router = APIRouter(prefix="/bug", tags=["bug"])
 
-
-def ultima_riga(errore: str) -> str:
-    righe = [riga.strip() for riga in errore.splitlines() if riga.strip()]
-    return righe[-1]
+SOGLIA_SOMIGLIANZA = 0.8
 
 
 def trova_bug(db: Session, bug_id: int, utente: UtenteDB) -> BugDB:
@@ -28,7 +26,7 @@ def scrivi_dati(bug: BugDB, dati: BugDati) -> None:
     bug.errore = dati.errore
     bug.causa = dati.causa
     bug.soluzione = dati.soluzione
-    bug.errore_normalizzato = riga.lower()
+    bug.errore_normalizzato = normalizza_errore(dati.errore)
 
 
 def collega_tecnologie(db: Session, bug: BugDB, nomi: list[str]) -> None:
@@ -86,6 +84,31 @@ def elenco_bug(
         select(BugDB)
         .where(BugDB.utente_id == utente.id)
         .order_by(BugDB.creato_il.desc(), BugDB.id.desc())
+    ).all()
+    return [bug_in_uscita(db, bug) for bug in bugs]
+
+
+@router.get("/cerca")
+def cerca_bug(
+    q: str = Query(min_length=1, pattern=r"\S"),
+    db: Session = Depends(get_db),
+    utente: UtenteDB = Depends(utente_corrente),
+) -> list[Bug]:
+    parola = q.strip()
+    somiglianza = func.similarity(BugDB.errore_normalizzato, normalizza_errore(q))
+    bugs = db.scalars(
+        select(BugDB)
+        .where(BugDB.utente_id == utente.id)
+        .where(
+            or_(
+                somiglianza >= SOGLIA_SOMIGLIANZA,
+                BugDB.titolo.icontains(parola, autoescape=True),
+                BugDB.errore.icontains(parola, autoescape=True),
+                BugDB.causa.icontains(parola, autoescape=True),
+                BugDB.soluzione.icontains(parola, autoescape=True),
+            )
+        )
+        .order_by(somiglianza.desc(), BugDB.creato_il.desc(), BugDB.id.desc())
     ).all()
     return [bug_in_uscita(db, bug) for bug in bugs]
 
