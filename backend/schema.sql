@@ -6,12 +6,13 @@
 --   bug             la scheda di un errore: cosa è successo, perché, come si risolve
 --   tecnologia      git, python, java...: condivise tra tutti gli utenti
 --   bug_tecnologia  quali tecnologie ha ogni bug (molti a molti)
---   ripetizione     ogni volta che un bug capita (la prima volta e ogni "Mi è ricapitato")
+--   ripetizione     ogni volta che qualcuno apre un bug dai risultati della ricerca
 --
 -- Regole che il database NON può controllare da solo, e che controlla l'API:
 --   - un bug deve avere almeno una tecnologia
---   - titolo (se vuoto) ed errore_normalizzato si calcolano in Python dall'errore
---   - quando si crea un bug, si crea anche la sua prima ripetizione
+--   - titolo (se vuoto), errore_normalizzato e tipo_errore si calcolano in Python dall'errore
+--   - quando si crea un bug, si crea anche la sua prima ripetizione, a nome dell'autore
+--   - un bug privato lo vede solo l'autore; uno pubblico lo leggono tutti, ma lo modifica solo l'autore
 --
 -- Si esegue su un database vuoto: crea tutto da zero.
 
@@ -51,7 +52,15 @@ CREATE TABLE bug (
     -- così lo stesso errore si ritrova anche se nasce in un altro progetto.
     errore_normalizzato  TEXT         NOT NULL,
 
-    creato_il            TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    -- calcolato dall'API al salvataggio: serve al badge e alle statistiche.
+    -- È il nome dell'eccezione nell'ultima riga (TypeError, ModuleNotFoundError; per git "fatal").
+    -- Se non si trova resta NULL, e il badge non compare.
+    tipo_errore          TEXT,
+
+    -- privato di default: un errore incollato può contenere chiavi, password o percorsi personali
+    pubblico             BOOLEAN      NOT NULL DEFAULT false,
+
+    creato_il           TIMESTAMPTZ  NOT NULL DEFAULT now(),
     modificato_il        TIMESTAMPTZ  NOT NULL DEFAULT now(),
 
     -- "obbligatorio" vuol dire anche "non fatto solo di spazi"
@@ -59,7 +68,8 @@ CREATE TABLE bug (
     CONSTRAINT errore_non_vuoto    CHECK (btrim(errore)    <> ''),
     CONSTRAINT causa_non_vuota     CHECK (btrim(causa)     <> ''),
     CONSTRAINT soluzione_non_vuota CHECK (btrim(soluzione) <> ''),
-    CONSTRAINT titolo_breve        CHECK (length(titolo) <= 80)
+    CONSTRAINT titolo_breve        CHECK (length(titolo) <= 80),
+    CONSTRAINT tipo_errore_non_vuoto CHECK (btrim(tipo_errore) <> '')   -- NULL sì, '' no
 );
 
 -- l'elenco "i miei bug" filtra sempre per utente
@@ -97,17 +107,18 @@ CREATE INDEX bug_tecnologia_tecnologia_idx ON bug_tecnologia (tecnologia_id);
 
 
 -- ─────────────────────────────────────────────────────────────
--- RIPETIZIONE · ogni volta che un bug capita
+-- RIPETIZIONE · ogni volta che qualcuno apre un bug dalla ricerca
+-- (la prima si crea insieme al bug, a nome dell'autore)
 -- ─────────────────────────────────────────────────────────────
 CREATE TABLE ripetizione (
-    id            SERIAL       PRIMARY KEY,
-    bug_id        INT          NOT NULL REFERENCES bug(id) ON DELETE CASCADE,
-    data          TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    minuti_persi  INT,                                  -- facoltativo; 120 vuol dire "120 o più"
-    commento      TEXT,                                 -- facoltativo
-
-    CONSTRAINT minuti_fissi CHECK (minuti_persi IN (5, 15, 30, 60, 120))
+    id         SERIAL       PRIMARY KEY,
+    bug_id     INT          NOT NULL REFERENCES bug(id)    ON DELETE CASCADE,
+    utente_id  INT          NOT NULL REFERENCES utente(id) ON DELETE CASCADE,   -- chi l'ha aperto: per un bug pubblico anche un altro
+    data       TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
 -- contare le ripetizioni di un bug
 CREATE INDEX ripetizione_bug_idx ON ripetizione (bug_id);
+
+-- le statistiche contano le aperture di un utente
+CREATE INDEX ripetizione_utente_idx ON ripetizione (utente_id);
