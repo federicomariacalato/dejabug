@@ -5,18 +5,28 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dipendenze import utente_corrente
 from app.modelli import BugDB, BugTecnologiaDB, RipetizioneDB, TecnologiaDB, UtenteDB
-from app.normalizza import normalizza_errore, ultima_riga
-from app.schemi import Bug, BugDati, BugNuovo, Ripetizione, RipetizioneNuova
+from app.normalizza import normalizza_errore, trova_tipo_errore, ultima_riga
+from app.schemi import Bug, BugDati, Ripetizione
 
 router = APIRouter(prefix="/bug", tags=["bug"])
 
 SOGLIA_SOMIGLIANZA = 0.8
 
 
-def trova_bug(db: Session, bug_id: int, utente: UtenteDB) -> BugDB:
+def trova_bug_visibile(db: Session, bug_id: int, utente: UtenteDB) -> BugDB:
     bug = db.get(BugDB, bug_id)
-    if bug is None or bug.utente_id != utente.id:
+    if bug is None or (bug.utente_id != utente.id and not bug.pubblico):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bug non trovato")
+    return bug
+
+
+def trova_bug_mio(db: Session, bug_id: int, utente: UtenteDB) -> BugDB:
+    bug = trova_bug_visibile(db, bug_id, utente)
+    if bug.utente_id != utente.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo l'autore può modificare o cancellare il bug",
+        )
     return bug
 
 
@@ -27,6 +37,8 @@ def scrivi_dati(bug: BugDB, dati: BugDati) -> None:
     bug.causa = dati.causa
     bug.soluzione = dati.soluzione
     bug.errore_normalizzato = normalizza_errore(dati.errore)
+    bug.tipo_errore = trova_tipo_errore(dati.errore)
+    bug.pubblico = dati.pubblico
 
 
 def collega_tecnologie(db: Session, bug: BugDB, nomi: list[str]) -> None:
@@ -40,28 +52,37 @@ def collega_tecnologie(db: Session, bug: BugDB, nomi: list[str]) -> None:
         db.add(BugTecnologiaDB(bug_id=bug.id, tecnologia_id=tecnologia.id))
 
 
-def bug_in_uscita(db: Session, bug: BugDB) -> Bug:
+def bug_in_uscita(db: Session, bug: BugDB, utente: UtenteDB) -> Bug:
     tecnologie = db.scalars(
         select(TecnologiaDB.nome)
         .join(BugTecnologiaDB, BugTecnologiaDB.tecnologia_id == TecnologiaDB.id)
         .where(BugTecnologiaDB.bug_id == bug.id)
         .order_by(TecnologiaDB.nome)
     ).all()
-    ripetizioni = db.scalar(select(func.count(RipetizioneDB.id)).where(RipetizioneDB.bug_id == bug.id))
+    ripetizioni = db.scalar(
+        select(func.count(RipetizioneDB.id))
+        .where(RipetizioneDB.bug_id == bug.id)
+        .where(RipetizioneDB.utente_id == utente.id)
+    )
     return Bug(
         id=bug.id,
         titolo=bug.titolo,
         errore=bug.errore,
+        tipo_errore=bug.tipo_errore,
         causa=bug.causa,
         soluzione=bug.soluzione,
         tecnologie=list(tecnologie),
+        pubblico=bug.pubblico,
+        mio=bug.utente_id == utente.id,
+        autore=db.get(UtenteDB, bug.utente_id).nome,
+        creato_il=bug.creato_il,
         ripetizioni=ripetizioni,
     )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def crea_bug(
-    dati: BugNuovo,
+    dati: BugDati,
     db: Session = Depends(get_db),
     utente: UtenteDB = Depends(utente_corrente),
 ) -> Bug:
@@ -70,9 +91,9 @@ def crea_bug(
     db.add(bug)
     db.flush()
     collega_tecnologie(db, bug, dati.tecnologie)
-    db.add(RipetizioneDB(bug_id=bug.id, minuti_persi=dati.minuti_persi))
+    db.add(RipetizioneDB(bug_id=bug.id, utente_id=utente.id))
     db.commit()
-    return bug_in_uscita(db, bug)
+    return bug_in_uscita(db, bug, utente)
 
 
 @router.get("")
@@ -85,7 +106,7 @@ def elenco_bug(
         .where(BugDB.utente_id == utente.id)
         .order_by(BugDB.creato_il.desc(), BugDB.id.desc())
     ).all()
-    return [bug_in_uscita(db, bug) for bug in bugs]
+    return [bug_in_uscita(db, bug, utente) for bug in bugs]
 
 
 @router.get("/cerca")
@@ -96,9 +117,10 @@ def cerca_bug(
 ) -> list[Bug]:
     parola = q.strip()
     somiglianza = func.similarity(BugDB.errore_normalizzato, normalizza_errore(q))
+    mio = BugDB.utente_id == utente.id
     bugs = db.scalars(
         select(BugDB)
-        .where(BugDB.utente_id == utente.id)
+        .where(or_(mio, BugDB.pubblico))
         .where(
             or_(
                 somiglianza >= SOGLIA_SOMIGLIANZA,
@@ -108,9 +130,9 @@ def cerca_bug(
                 BugDB.soluzione.icontains(parola, autoescape=True),
             )
         )
-        .order_by(somiglianza.desc(), BugDB.creato_il.desc(), BugDB.id.desc())
+        .order_by(mio.desc(), somiglianza.desc(), BugDB.creato_il.desc(), BugDB.id.desc())
     ).all()
-    return [bug_in_uscita(db, bug) for bug in bugs]
+    return [bug_in_uscita(db, bug, utente) for bug in bugs]
 
 
 @router.get("/{bug_id}")
@@ -119,7 +141,7 @@ def leggi_bug(
     db: Session = Depends(get_db),
     utente: UtenteDB = Depends(utente_corrente),
 ) -> Bug:
-    return bug_in_uscita(db, trova_bug(db, bug_id, utente))
+    return bug_in_uscita(db, trova_bug_visibile(db, bug_id, utente), utente)
 
 
 @router.put("/{bug_id}")
@@ -129,12 +151,12 @@ def modifica_bug(
     db: Session = Depends(get_db),
     utente: UtenteDB = Depends(utente_corrente),
 ) -> Bug:
-    bug = trova_bug(db, bug_id, utente)
+    bug = trova_bug_mio(db, bug_id, utente)
     scrivi_dati(bug, dati)
     bug.modificato_il = func.now()
     collega_tecnologie(db, bug, dati.tecnologie)
     db.commit()
-    return bug_in_uscita(db, bug)
+    return bug_in_uscita(db, bug, utente)
 
 
 @router.delete("/{bug_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -143,19 +165,18 @@ def cancella_bug(
     db: Session = Depends(get_db),
     utente: UtenteDB = Depends(utente_corrente),
 ) -> None:
-    db.delete(trova_bug(db, bug_id, utente))
+    db.delete(trova_bug_mio(db, bug_id, utente))
     db.commit()
 
 
 @router.post("/{bug_id}/ripetizioni", status_code=status.HTTP_201_CREATED)
 def aggiungi_ripetizione(
     bug_id: int,
-    dati: RipetizioneNuova,
     db: Session = Depends(get_db),
     utente: UtenteDB = Depends(utente_corrente),
 ) -> Ripetizione:
-    bug = trova_bug(db, bug_id, utente)
-    ripetizione = RipetizioneDB(bug_id=bug.id, minuti_persi=dati.minuti_persi, commento=dati.commento)
+    bug = trova_bug_visibile(db, bug_id, utente)
+    ripetizione = RipetizioneDB(bug_id=bug.id, utente_id=utente.id)
     db.add(ripetizione)
     db.commit()
     db.refresh(ripetizione)

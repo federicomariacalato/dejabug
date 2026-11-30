@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import func, ForeignKey
+from sqlalchemy import false, func, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -26,6 +26,8 @@ class BugDB(Base):
     causa: Mapped[str]
     soluzione: Mapped[str]
     errore_normalizzato: Mapped[str]
+    tipo_errore: Mapped[str | None]
+    pubblico: Mapped[bool] = mapped_column(server_default=false())
     creato_il: Mapped[datetime] = mapped_column(server_default=func.now())
     modificato_il: Mapped[datetime] = mapped_column(server_default=func.now())
 
@@ -35,9 +37,8 @@ class RipetizioneDB(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     bug_id: Mapped[int] = mapped_column(ForeignKey("bug.id"))
+    utente_id: Mapped[int] = mapped_column(ForeignKey("utente.id"))
     data: Mapped[datetime] = mapped_column(server_default=func.now())
-    minuti_persi: Mapped[int | None]
-    commento: Mapped[str | None]
 
 
 class BugTecnologiaDB(Base):
