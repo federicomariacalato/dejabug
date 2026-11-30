@@ -1,6 +1,6 @@
 import pytest
 
-from app.normalizza import normalizza_errore, ultima_riga
+from app.normalizza import normalizza_errore, trova_tipo_errore, ultima_riga
 
 
 def test_ultima_riga_salta_le_righe_vuote():
@@ -70,3 +70,53 @@ def test_normalizza_stesso_errore_in_due_progetti():
     secondo = 'FileNotFoundError: [Errno 2] No such file or directory: "/Users/fede/dejabug/backend/dati.csv"'
     assert normalizza_errore(primo) == normalizza_errore(secondo), \
         "Lo stesso errore nato in due cartelle diverse si normalizza allo stesso modo"
+
+
+@pytest.mark.parametrize(
+    "riga, tipo",
+    [
+        ("ModuleNotFoundError: No module named 'requests'", "ModuleNotFoundError"),
+        ("TypeError: unsupported operand type(s) for +: 'int' and 'str'", "TypeError"),
+        ("psycopg.OperationalError: connection failed", "OperationalError"),
+        ('Exception in thread "main" java.lang.NullPointerException: x is null', "NullPointerException"),
+        ("Uncaught ReferenceError: x is not defined", "ReferenceError"),
+        ("DeprecationWarning: datetime.utcnow() is deprecated", "DeprecationWarning"),
+        ("AssertionError", "AssertionError"),
+        ("Exception: qualcosa è andato storto", "Exception"),
+        ("Error: Cannot find module 'express'", "Error"),
+        ("fatal: not a git repository (or any of the parent directories): .git", "fatal"),
+        ("error: failed to push some refs to 'origin'", "error"),
+    ],
+)
+def test_tipo_errore_trovato(riga, tipo):
+    assert trova_tipo_errore(riga) == tipo, \
+        "tipo_errore è il nome dell'eccezione, o la parola iniziale di git (fatal, error)"
+
+
+@pytest.mark.parametrize(
+    "riga",
+    [
+        "zsh: command not found: python",
+        "KeyboardInterrupt",
+        "npm ERR! code ENOENT",
+        "Il programma si è fermato",
+    ],
+)
+def test_tipo_errore_non_trovato(riga):
+    assert trova_tipo_errore(riga) is None, "Se non c'è un tipo riconoscibile, tipo_errore è None"
+
+
+def test_tipo_errore_dall_ultima_riga():
+    errore = (
+        "Traceback (most recent call last):\n"
+        '  File "main.py", line 3, in <module>\n'
+        "    raise ValueError('prima')\n"
+        "KeyError: 'nome'\n\n"
+    )
+    assert trova_tipo_errore(errore) == "KeyError", \
+        "Il tipo si cerca solo nell'ultima riga non vuota"
+
+
+def test_tipo_errore_tiene_le_maiuscole():
+    assert trova_tipo_errore("modulenotfounderror: no module named 'x'") is None, \
+        "Il tipo si cerca nella riga originale: i nomi delle eccezioni hanno le maiuscole"
