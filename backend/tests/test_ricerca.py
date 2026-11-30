@@ -1,6 +1,6 @@
 import pytest
 
-from app.normalizza import normalizza_errore
+from app.normalizza import normalizza_errore, trova_tipo_errore
 
 ALTRO = 2
 
@@ -30,6 +30,14 @@ def cerca(client, q):
     risposta = client.get("/bug/cerca", params={"q": q})
     assert risposta.status_code == 200, "GET /bug/cerca risponde 200"
     return risposta.json()
+
+
+def bug_di_un_altro(sql, errore, pubblico, causa="venv"):
+    return sql(
+        "INSERT INTO bug (utente_id, titolo, errore, causa, soluzione, errore_normalizzato, tipo_errore, pubblico) "
+        "VALUES (%s, 'Il bug di un altro', %s, %s, 'una soluzione', %s, %s, %s) RETURNING id",
+        (ALTRO, errore, causa, normalizza_errore(errore), trova_tipo_errore(errore), pubblico),
+    )[0]["id"]
 
 
 def test_cerca_stesso_errore_nato_in_un_altro_progetto(client):
@@ -90,15 +98,56 @@ def test_cerca_trattino_basso_non_e_un_jolly(client):
 def test_cerca_non_mostra_i_bug_privati_degli_altri(client, sql):
     mio = crea(client)
     errore = traceback_modulo("requests")
-    sql(
-        "INSERT INTO bug (utente_id, titolo, errore, causa, soluzione, errore_normalizzato) "
-        "VALUES (%s, 'Il bug di un altro', %s, 'venv', 'venv', %s)",
-        (ALTRO, errore, normalizza_errore(errore)),
-    )
+    bug_di_un_altro(sql, errore, pubblico=False)
     assert [r["id"] for r in cerca(client, errore)] == [mio["id"]], \
         "Cercando un errore non compaiono i bug privati degli altri"
     assert [r["id"] for r in cerca(client, "venv")] == [mio["id"]], \
         "Cercando una parola non compaiono i bug privati degli altri"
+
+
+def test_cerca_mostra_i_bug_pubblici_degli_altri(client, sql):
+    errore = traceback_modulo("requests")
+    pubblico = bug_di_un_altro(sql, errore, pubblico=True)
+    risultati = cerca(client, errore)
+    assert [r["id"] for r in risultati] == [pubblico], "I bug pubblici degli altri compaiono nella ricerca"
+    assert risultati[0]["pubblico"] is True, "Il risultato è segnato come pubblico"
+    assert risultati[0]["mio"] is False, "Il risultato non è mio"
+    assert risultati[0]["autore"] == "Altro", "Il risultato mostra il nome dell'autore"
+    assert risultati[0]["tipo_errore"] == "ModuleNotFoundError", "Il risultato ha il suo tipo di errore"
+
+
+def test_cerca_parola_nei_bug_pubblici_degli_altri(client, sql):
+    pubblico = bug_di_un_altro(sql, "fatal: not a git repository", pubblico=True, causa="Cartella sbagliata")
+    assert [r["id"] for r in cerca(client, "CARTELLA")] == [pubblico], \
+        "Anche nei bug pubblici degli altri una parola si cerca senza badare alle maiuscole"
+
+
+def test_cerca_prima_i_miei_poi_i_pubblici(client, sql):
+    pubblico_identico = bug_di_un_altro(sql, traceback_modulo("requests"), pubblico=True)
+    mio_meno_simile = crea(client, errore="ModuleNotFoundError: No module named 'requests.adapters'")
+    risultati = cerca(client, traceback_modulo("requests"))
+    assert [r["id"] for r in risultati] == [mio_meno_simile["id"], pubblico_identico], \
+        "Prima i miei bug, anche se meno simili, poi quelli pubblici degli altri"
+
+
+def test_cerca_pubblici_dal_piu_simile(client, sql):
+    piu_simile = bug_di_un_altro(sql, traceback_modulo("requests"), pubblico=True)
+    meno_simile = bug_di_un_altro(sql, "ModuleNotFoundError: No module named 'requests.adapters'", pubblico=True)
+    risultati = cerca(client, traceback_modulo("requests"))
+    assert [r["id"] for r in risultati] == [piu_simile, meno_simile], \
+        "Anche tra i pubblici degli altri si va dal più simile"
+
+
+def test_aprire_un_risultato_pubblico_conta_per_me(client, sql):
+    bug_di_un_altro(sql, traceback_modulo("requests"), pubblico=True)
+    risultato = cerca(client, "requests")[0]
+    assert risultato["ripetizioni"] == 0, "Prima di aprirlo, per me il bug non ha ripetizioni"
+    risposta = client.post(f"/bug/{risultato['id']}/ripetizioni")
+    assert risposta.status_code == 201, "Un risultato pubblico si apre con POST /bug/{id}/ripetizioni"
+    assert cerca(client, "requests")[0]["ripetizioni"] == 1, \
+        "Dopo averlo aperto, il risultato ha una ripetizione: la mia"
+    righe = sql("SELECT utente_id FROM ripetizione WHERE bug_id = %s", (risultato["id"],))
+    assert [r["utente_id"] for r in righe] == [1], "L'apertura è a nome mio, non dell'autore"
 
 
 def test_cerca_nessun_risultato(client):
