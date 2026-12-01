@@ -1,12 +1,11 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 TestoObbligatorio = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Titolo = Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
 Tecnologia = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1)]
-Minuti = Literal[5, 15, 30, 60, 120]
 
 
 class BugDati(BaseModel):
@@ -15,25 +14,22 @@ class BugDati(BaseModel):
     causa: TestoObbligatorio
     soluzione: TestoObbligatorio
     tecnologie: list[Tecnologia] = Field(min_length=1)
-
-
-class BugNuovo(BugDati):
-    minuti_persi: Minuti | None = None
+    pubblico: bool = False
 
 
 class Bug(BaseModel):
     id: int
     titolo: str
     errore: str
+    tipo_errore: str | None
     causa: str
     soluzione: str
     tecnologie: list[str]
+    pubblico: bool
+    mio: bool
+    autore: str
+    creato_il: datetime
     ripetizioni: int
-
-
-class RipetizioneNuova(BaseModel):
-    minuti_persi: Minuti | None = None
-    commento: str | None = None
 
 
 class Ripetizione(BaseModel):
@@ -41,5 +37,3 @@ class Ripetizione(BaseModel):
 
     id: int
     data: datetime
-    minuti_persi: int | None
-    commento: str | None

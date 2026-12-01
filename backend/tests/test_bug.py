@@ -25,11 +25,11 @@ def crea(client, **campi):
 
 
 def bug_nel_database(sql, utente_id=IO, titolo="Manca numpy", errore=ERRORE_NUMPY,
-                     tecnologie=("python",), ripetizioni=1) -> int:
+                     tecnologie=("python",), ripetizioni=1, pubblico=False) -> int:
     bug_id = sql(
-        "INSERT INTO bug (utente_id, titolo, errore, causa, soluzione, errore_normalizzato) "
-        "VALUES (%s, %s, %s, 'una causa', 'una soluzione', lower(%s)) RETURNING id",
-        (utente_id, titolo, errore, errore),
+        "INSERT INTO bug (utente_id, titolo, errore, causa, soluzione, errore_normalizzato, pubblico) "
+        "VALUES (%s, %s, %s, 'una causa', 'una soluzione', lower(%s), %s) RETURNING id",
+        (utente_id, titolo, errore, errore, pubblico),
     )[0]["id"]
     for nome in tecnologie:
         tecnologia_id = sql(
@@ -39,8 +39,12 @@ def bug_nel_database(sql, utente_id=IO, titolo="Manca numpy", errore=ERRORE_NUMP
         )[0]["id"]
         sql("INSERT INTO bug_tecnologia (bug_id, tecnologia_id) VALUES (%s, %s)", (bug_id, tecnologia_id))
     for _ in range(ripetizioni):
-        sql("INSERT INTO ripetizione (bug_id) VALUES (%s)", (bug_id,))
+        apri(sql, bug_id, utente_id)
     return bug_id
+
+
+def apri(sql, bug_id, utente_id):
+    sql("INSERT INTO ripetizione (bug_id, utente_id) VALUES (%s, %s)", (bug_id, utente_id))
 
 
 def test_crea_bug(client, sql):
@@ -53,10 +57,36 @@ def test_crea_bug(client, sql):
     assert bug["soluzione"] == NUOVO["soluzione"]
     assert sorted(bug["tecnologie"]) == ["pip", "python"], "tecnologie è una lista di nomi, in minuscolo"
     assert bug["ripetizioni"] == 1, "Un bug appena creato ha già una ripetizione: la prima volta"
+    assert bug["tipo_errore"] == "ModuleNotFoundError", "tipo_errore si ricava dall'ultima riga"
+    assert bug["pubblico"] is False, "Un bug è privato di default"
+    assert bug["mio"] is True, "Il bug appena creato è mio"
+    assert bug["autore"] == "Io", "autore è il nome di chi l'ha scritto"
+    assert bug.get("creato_il"), "La risposta contiene la data di creazione"
 
     righe = sql("SELECT utente_id FROM bug WHERE id = %s", (bug["id"],))
     assert righe, "Il bug non è nel database: manca db.commit()?"
     assert righe[0]["utente_id"] == IO, "Il bug è dell'utente corrente (utente_corrente)"
+
+
+def test_crea_bug_pubblico(client, sql):
+    bug = crea(client, pubblico=True)
+    assert bug["pubblico"] is True, "Se l'utente lo chiede, il bug è pubblico"
+    riga = sql("SELECT pubblico FROM bug WHERE id = %s", (bug["id"],))[0]
+    assert riga["pubblico"] is True, "pubblico si salva nel database"
+
+
+def test_crea_bug_senza_tipo_errore(client, sql):
+    bug = crea(client, errore="zsh: command not found: python")
+    assert bug["tipo_errore"] is None, "Se non c'è un tipo riconoscibile, tipo_errore è null"
+    riga = sql("SELECT tipo_errore FROM bug WHERE id = %s", (bug["id"],))[0]
+    assert riga["tipo_errore"] is None, "Nel database tipo_errore è NULL, non una stringa vuota"
+
+
+def test_crea_bug_non_sceglie_autore_ne_tipo(client, sql):
+    bug = crea(client, autore="Qualcun altro", tipo_errore="Finto", mio=False)
+    assert bug["autore"] == "Io", "autore lo decide il server, non chi manda i dati"
+    assert bug["tipo_errore"] == "ModuleNotFoundError", "tipo_errore lo calcola il server"
+    assert bug["mio"] is True, "mio lo calcola il server"
 
 
 def test_crea_bug_titolo_dall_ultima_riga(client):
@@ -130,35 +160,23 @@ def test_crea_bug_errore_normalizzato(client, sql):
         "errore_normalizzato è l'ultima riga non vuota dell'errore, in minuscolo"
 
 
-def test_crea_bug_prima_ripetizione_con_minuti(client, sql):
-    bug = crea(client, minuti_persi=30)
-    righe = sql("SELECT minuti_persi FROM ripetizione WHERE bug_id = %s", (bug["id"],))
-    assert len(righe) == 1, "Creando il bug si crea anche la sua prima ripetizione"
-    assert righe[0]["minuti_persi"] == 30, "minuti_persi va nella prima ripetizione"
-
-
-def test_crea_bug_prima_ripetizione_senza_minuti(client, sql):
+def test_crea_bug_prima_ripetizione_a_nome_dell_autore(client, sql):
     bug = crea(client)
-    righe = sql("SELECT minuti_persi FROM ripetizione WHERE bug_id = %s", (bug["id"],))
+    righe = sql("SELECT utente_id FROM ripetizione WHERE bug_id = %s", (bug["id"],))
     assert len(righe) == 1, "Creando il bug si crea anche la sua prima ripetizione"
-    assert righe[0]["minuti_persi"] is None, "minuti_persi è facoltativo"
-
-
-@pytest.mark.parametrize("minuti", [0, 7, 121])
-def test_crea_bug_minuti_non_ammessi(client, minuti):
-    risposta = client.post("/bug", json={**NUOVO, "minuti_persi": minuti})
-    assert risposta.status_code == 422, "minuti_persi è uno tra 5, 15, 30, 60, 120"
+    assert righe[0]["utente_id"] == IO, "La prima ripetizione è a nome dell'autore"
 
 
 def test_get_bug_solo_i_miei(client, sql):
     primo = bug_nel_database(sql, titolo="Primo")
     bug_nel_database(sql, utente_id=ALTRO, titolo="Di un altro")
+    bug_nel_database(sql, utente_id=ALTRO, titolo="Pubblico di un altro", pubblico=True)
     secondo = bug_nel_database(sql, titolo="Secondo")
     risposta = client.get("/bug")
     assert risposta.status_code == 200, "Manca la rotta GET /bug"
     bugs = risposta.json()
     assert [b["titolo"] for b in bugs] == ["Secondo", "Primo"], \
-        "GET /bug dà solo i bug dell'utente corrente, dal più recente"
+        "GET /bug dà solo i bug dell'utente corrente, dal più recente: i pubblici degli altri stanno nella ricerca"
     assert [b["id"] for b in bugs] == [secondo, primo]
 
 
@@ -179,17 +197,41 @@ def test_get_un_bug(client, sql):
     assert bug["causa"] == "una causa"
     assert bug["soluzione"] == "una soluzione"
     assert sorted(bug["tecnologie"]) == ["pip", "python"]
-    assert bug["ripetizioni"] == 3, "ripetizioni è il numero di righe nella tabella ripetizione"
+    assert bug["ripetizioni"] == 3, "ripetizioni è il numero di volte che l'ho aperto io"
+    assert bug["mio"] is True
+    assert bug["autore"] == "Io"
 
 
 def test_get_bug_che_non_esiste(client):
     assert client.get("/bug/999").status_code == 404, "Un bug che non esiste: 404"
 
 
-def test_get_bug_di_un_altro(client, sql):
+def test_get_bug_privato_di_un_altro(client, sql):
     bug_id = bug_nel_database(sql, utente_id=ALTRO)
     assert client.get(f"/bug/{bug_id}").status_code == 404, \
-        "Il bug di un altro utente non si vede: 404, come se non esistesse"
+        "Il bug privato di un altro utente non si vede: 404, come se non esistesse"
+
+
+def test_get_bug_pubblico_di_un_altro(client, sql):
+    bug_id = bug_nel_database(sql, utente_id=ALTRO, pubblico=True, ripetizioni=2)
+    risposta = client.get(f"/bug/{bug_id}")
+    assert risposta.status_code == 200, "Il bug pubblico di un altro utente si può leggere"
+    bug = risposta.json()
+    assert bug["pubblico"] is True
+    assert bug["mio"] is False, "Il bug pubblico di un altro non è mio"
+    assert bug["autore"] == "Altro", "Del bug di un altro si vede il nome dell'autore"
+    assert "email" not in bug, "Degli altri utenti non si mostra mai l'email"
+    assert bug["ripetizioni"] == 0, "Le aperture dell'autore non sono mie: io non l'ho ancora aperto"
+
+
+def test_ripetizioni_conta_solo_le_mie_aperture(client, sql):
+    bug_id = bug_nel_database(sql, pubblico=True, ripetizioni=2)
+    apri(sql, bug_id, ALTRO)
+    apri(sql, bug_id, ALTRO)
+    apri(sql, bug_id, ALTRO)
+    bug = client.get(f"/bug/{bug_id}").json()
+    assert bug["ripetizioni"] == 2, \
+        "Le aperture degli altri sul mio bug pubblico non contano nelle mie ripetizioni"
 
 
 MODIFICA = {
@@ -203,7 +245,7 @@ MODIFICA = {
 
 def test_modifica_bug(client, sql):
     bug_id = bug_nel_database(sql, tecnologie=("python",), ripetizioni=2)
-    risposta = client.put(f"/bug/{bug_id}", json=MODIFICA)
+    risposta = client.put(f"/bug/{bug_id}", json={**MODIFICA, "pubblico": True})
     assert risposta.status_code == 200, "Manca la rotta PUT /bug/{bug_id}"
     bug = risposta.json()
     assert bug["id"] == bug_id
@@ -213,12 +255,21 @@ def test_modifica_bug(client, sql):
     assert bug["soluzione"] == MODIFICA["soluzione"]
     assert bug["tecnologie"] == ["pip"], "Le tecnologie si sostituiscono: quelle vecchie spariscono"
     assert bug["ripetizioni"] == 2, "Modificare un bug non tocca le ripetizioni"
+    assert bug["pubblico"] is True, "Con la modifica il bug può diventare pubblico"
 
     riga = sql("SELECT * FROM bug WHERE id = %s", (bug_id,))[0]
     assert riga["errore"] == MODIFICA["errore"], "La modifica non è nel database: manca db.commit()?"
     assert riga["errore_normalizzato"] == "modulenotfounderror: no module named 'requests'", \
         "Se cambia l'errore, si ricalcola errore_normalizzato"
+    assert riga["tipo_errore"] == "ModuleNotFoundError", "Se cambia l'errore, si ricalcola tipo_errore"
+    assert riga["pubblico"] is True
     assert riga["modificato_il"] > riga["creato_il"], "modificato_il diventa l'ora della modifica"
+
+
+def test_modifica_bug_senza_pubblico_torna_privato(client, sql):
+    bug_id = bug_nel_database(sql, pubblico=True)
+    bug = client.put(f"/bug/{bug_id}", json=MODIFICA).json()
+    assert bug["pubblico"] is False, "PUT sostituisce tutto: senza pubblico il bug torna privato"
 
 
 def test_modifica_bug_titolo_vuoto(client, sql):
@@ -242,10 +293,18 @@ def test_modifica_bug_che_non_esiste(client):
     assert client.put("/bug/999", json=MODIFICA).status_code == 404, "Un bug che non esiste: 404"
 
 
-def test_modifica_bug_di_un_altro(client, sql):
+def test_modifica_bug_privato_di_un_altro(client, sql):
     bug_id = bug_nel_database(sql, utente_id=ALTRO)
     assert client.put(f"/bug/{bug_id}", json=MODIFICA).status_code == 404, \
-        "Il bug di un altro utente non si modifica: 404"
+        "Il bug privato di un altro utente non si modifica: 404, come se non esistesse"
+    riga = sql("SELECT titolo FROM bug WHERE id = %s", (bug_id,))[0]
+    assert riga["titolo"] == "Manca numpy", "Il bug dell'altro utente è rimasto com'era"
+
+
+def test_modifica_bug_pubblico_di_un_altro(client, sql):
+    bug_id = bug_nel_database(sql, utente_id=ALTRO, pubblico=True)
+    assert client.put(f"/bug/{bug_id}", json=MODIFICA).status_code == 403, \
+        "Il bug pubblico di un altro si legge ma non si modifica: 403"
     riga = sql("SELECT titolo FROM bug WHERE id = %s", (bug_id,))[0]
     assert riga["titolo"] == "Manca numpy", "Il bug dell'altro utente è rimasto com'era"
 
@@ -267,48 +326,49 @@ def test_cancella_bug_che_non_esiste(client):
     assert client.delete("/bug/999").status_code == 404, "Un bug che non esiste: 404"
 
 
-def test_cancella_bug_di_un_altro(client, sql):
+def test_cancella_bug_privato_di_un_altro(client, sql):
     bug_id = bug_nel_database(sql, utente_id=ALTRO)
     assert client.delete(f"/bug/{bug_id}").status_code == 404, \
-        "Il bug di un altro utente non si cancella: 404"
+        "Il bug privato di un altro utente non si cancella: 404"
     assert sql("SELECT id FROM bug WHERE id = %s", (bug_id,)), "Il bug dell'altro utente è ancora lì"
 
 
-def test_aggiungi_ripetizione(client, sql):
+def test_cancella_bug_pubblico_di_un_altro(client, sql):
+    bug_id = bug_nel_database(sql, utente_id=ALTRO, pubblico=True)
+    assert client.delete(f"/bug/{bug_id}").status_code == 403, \
+        "Il bug pubblico di un altro si legge ma non si cancella: 403"
+    assert sql("SELECT id FROM bug WHERE id = %s", (bug_id,)), "Il bug dell'altro utente è ancora lì"
+
+
+def test_apri_bug_dalla_ricerca(client, sql):
     bug_id = bug_nel_database(sql)
-    risposta = client.post(f"/bug/{bug_id}/ripetizioni", json={"minuti_persi": 15, "commento": "di nuovo!"})
+    risposta = client.post(f"/bug/{bug_id}/ripetizioni")
     assert risposta.status_code == 201, "Manca la rotta POST /bug/{bug_id}/ripetizioni (risponde 201)"
     ripetizione = risposta.json()
     assert isinstance(ripetizione.get("id"), int), "La risposta contiene l'id della ripetizione"
-    assert ripetizione["minuti_persi"] == 15
-    assert ripetizione["commento"] == "di nuovo!"
     assert ripetizione.get("data"), "La risposta contiene la data della ripetizione"
-    assert sql("SELECT count(*) AS n FROM ripetizione WHERE bug_id = %s", (bug_id,))[0]["n"] == 2, \
-        "Ora il bug ha due ripetizioni: manca db.commit()?"
+    righe = sql("SELECT utente_id FROM ripetizione WHERE bug_id = %s", (bug_id,))
+    assert len(righe) == 2, "Ora il bug ha due ripetizioni: manca db.commit()?"
+    assert client.get(f"/bug/{bug_id}").json()["ripetizioni"] == 2
 
 
-def test_aggiungi_ripetizione_senza_dati(client, sql):
-    bug_id = bug_nel_database(sql)
-    risposta = client.post(f"/bug/{bug_id}/ripetizioni", json={})
-    assert risposta.status_code == 201, "Minuti e commento sono facoltativi"
-    ripetizione = risposta.json()
-    assert ripetizione["minuti_persi"] is None
-    assert ripetizione["commento"] is None
+def test_apri_bug_pubblico_di_un_altro(client, sql):
+    bug_id = bug_nel_database(sql, utente_id=ALTRO, pubblico=True)
+    risposta = client.post(f"/bug/{bug_id}/ripetizioni")
+    assert risposta.status_code == 201, "Un bug pubblico di un altro si può aprire dalla ricerca"
+    righe = sql("SELECT utente_id FROM ripetizione WHERE bug_id = %s ORDER BY id", (bug_id,))
+    assert [r["utente_id"] for r in righe] == [ALTRO, IO], \
+        "L'apertura è mia, non dell'autore: l'autore ha ancora solo la sua prima ripetizione"
+    assert client.get(f"/bug/{bug_id}").json()["ripetizioni"] == 1, "Per me il bug ha una ripetizione"
 
 
-def test_aggiungi_ripetizione_minuti_non_ammessi(client, sql):
-    bug_id = bug_nel_database(sql)
-    risposta = client.post(f"/bug/{bug_id}/ripetizioni", json={"minuti_persi": 7})
-    assert risposta.status_code == 422, "minuti_persi è uno tra 5, 15, 30, 60, 120"
+def test_apri_bug_che_non_esiste(client):
+    assert client.post("/bug/999/ripetizioni").status_code == 404, "Un bug che non esiste: 404"
 
 
-def test_aggiungi_ripetizione_bug_che_non_esiste(client):
-    assert client.post("/bug/999/ripetizioni", json={}).status_code == 404, "Un bug che non esiste: 404"
-
-
-def test_aggiungi_ripetizione_bug_di_un_altro(client, sql):
+def test_apri_bug_privato_di_un_altro(client, sql):
     bug_id = bug_nel_database(sql, utente_id=ALTRO)
-    assert client.post(f"/bug/{bug_id}/ripetizioni", json={}).status_code == 404, \
-        "Sul bug di un altro utente non si aggiungono ripetizioni: 404"
+    assert client.post(f"/bug/{bug_id}/ripetizioni").status_code == 404, \
+        "Il bug privato di un altro non si apre: 404"
     assert len(sql("SELECT * FROM ripetizione WHERE bug_id = %s", (bug_id,))) == 1, \
         "Il bug dell'altro utente ha ancora una ripetizione sola"
