@@ -68,3 +68,15 @@ class Ripetizione(BaseModel):
 
     id: int
     data: datetime
+
+
+class BugRipetuto(BaseModel):
+    id: int
+    titolo: str
+    tipo_errore: str | None
+    ripetizioni: int
+
+
+class TipoErrore(BaseModel):
+    tipo_errore: str | None
+    ripetizioni: int
