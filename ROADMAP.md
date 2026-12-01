@@ -10,7 +10,7 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 | 0 | Preparazione | ✅ fatto | `preparazione` | — |
 | 1 | Rotte API dei bug | ✅ fatto | `rotte-api` | 0 |
 | 2 | Ricerca per somiglianza | ✅ fatto | `ricerca` | 1 |
-| 2b | Bug pubblici e ripetizioni dalla ricerca | da fare | `bug-pubblici` | 2 |
+| 2b | Bug pubblici e ripetizioni dalla ricerca | ✅ fatto | `bug-pubblici` | 2 |
 | 3 | Login e account | da fare | `login` | 1 |
 | 4 | Statistiche | da fare | `statistiche` | 2b |
 | 5 | Deploy del backend | da fare | `deploy` | 2b, 3, 4 |
@@ -56,7 +56,7 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 - una parola trova i bug che la contengono, senza badare a maiuscole e minuscole;
 - i bug degli altri utenti non compaiono.
 
-## 2b · Bug pubblici e ripetizioni dalla ricerca
+## 2b · Bug pubblici e ripetizioni dalla ricerca ✅
 
 **Obiettivo:** trovi anche i bug pubblici degli altri, e ogni bug che apri dalla ricerca conta come ripetizione, senza click in più.
 
