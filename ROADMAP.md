@@ -46,9 +46,9 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
   - Sostituisce percorsi, numeri e indirizzi esadecimali con segnaposto. Le stringhe tra virgolette restano.
   - Va usata al salvataggio al posto della versione semplice di oggi (`riga.lower()`).
 - `GET /bug/cerca?q=...`:
-  - l'errore incollato si normalizza e si confronta con `similarity` di `pg_trgm`;
-  - una parola si cerca anche in titolo, causa e soluzione, con `ILIKE`;
-  - risultati solo dell'utente, dal più simile.
+  - l'errore incollato si normalizza e si confronta con `similarity` di `pg_trgm`, con soglia 0,8;
+  - una parola si cerca anche in titolo, errore, causa e soluzione, con `ILIKE`;
+  - una query sola per le due ricerche; risultati solo dell'utente, dal più simile.
 - Test di `normalizza_errore` e della ricerca.
 
 **Finito quando:**
@@ -64,9 +64,9 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
   - `bug`: `pubblico` (falso di default) e `tipo_errore` (può mancare);
   - `ripetizione`: via `minuti_persi` e `commento`, arriva `utente_id` (chi ha aperto il bug).
 - `tipo_errore` ricavato al salvataggio dall'ultima riga: il nome dell'eccezione (`TypeError`, `ModuleNotFoundError`; per git `fatal`).
-- `BugNuovo` e `BugDati`: via `minuti_persi`, arriva `pubblico`. `Bug` in uscita restituisce anche `tipo_errore`, `pubblico`, `autore` (solo il nome) e `creato_il`.
-- `GET /bug/cerca`: cerca nei miei bug e nei pubblici degli altri, prima i miei.
-- `GET /bug/{id}`: un bug pubblico di un altro si può leggere. `PUT` e `DELETE` restano solo per l'autore (`404` per gli altri).
+- `BugNuovo` sparisce: `POST` e `PUT` usano `BugDati`, che riceve `pubblico` (un `PUT` senza `pubblico` rende il bug privato). `Bug` in uscita restituisce anche `tipo_errore`, `pubblico`, `mio`, `autore` (solo il nome) e `creato_il`; `ripetizioni` conta solo le aperture di chi guarda.
+- `GET /bug/cerca`: cerca nei miei bug e nei pubblici degli altri, prima i miei, poi dal più simile.
+- `GET /bug/{id}`: un bug pubblico di un altro si può leggere. `PUT` e `DELETE` restano solo per l'autore: `403` su un bug pubblico di un altro, `404` su uno privato (come se non esistesse).
 - `POST /bug/{id}/ripetizioni`: senza corpo, registra un'apertura dalla ricerca a nome di chi la fa. Funziona anche sui bug pubblici degli altri.
 - Test aggiornati: quelli dei minuti e dei commenti spariscono, arrivano quelli di `tipo_errore`, dei bug pubblici e delle aperture.
 
