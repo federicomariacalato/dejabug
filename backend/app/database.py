@@ -9,6 +9,8 @@ class Impostazioni(BaseSettings):
     model_config = SettingsConfigDict(env_file=Path(__file__).parent.parent / ".env", extra="ignore")
 
     database_url: str
+    chiave_segreta_jwt: str
+    jwt_scadenza_minuti: int = 240
 
 
 impostazioni = Impostazioni()
