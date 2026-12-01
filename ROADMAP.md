@@ -12,7 +12,7 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 | 2 | Ricerca per somiglianza | ✅ fatto | `ricerca` | 1 |
 | 2b | Bug pubblici e ripetizioni dalla ricerca | ✅ fatto | `bug-pubblici` | 2 |
 | 3 | Login e account | ✅ fatto | `login` | 1 |
-| 4 | Statistiche | da fare | `statistiche` | 2b |
+| 4 | Statistiche | ✅ fatto | `statistiche` | 2b |
 | 5 | Deploy del backend | da fare | `deploy` | 2b, 3, 4 |
 | 6 | Interfaccia React: account e bug | da fare | `react-bug` | 5 |
 | 7 | Interfaccia React: ricerca e statistiche | da fare | `react-ricerca` | 6 |
@@ -93,13 +93,16 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 - senza token o con una password sbagliata si riceve `401`;
 - dopo la cancellazione dell'account il vecchio token non funziona più.
 
-## 4 · Statistiche
+## 4 · Statistiche ✅
 
 **Obiettivo:** vedi quali errori ripeti e quali tipi di errore cerchi più spesso.
 
-- `GET /statistiche/ripetuti`: i miei bug con più di una ripetizione aperta da me, ordinati per numero di ripetizioni.
-- `GET /statistiche/tipi`: le ripetizioni aperte da me raggruppate per `tipo_errore`, compresi i bug pubblici degli altri.
-- Test con aperture di due utenti diversi sullo stesso bug pubblico.
+- `app/rotte/statistiche.py`, con gli stampi `BugRipetuto` e `TipoErrore`. Ogni rotta fa una query sola con `GROUP BY` e conta solo le righe di `ripetizione` con il mio `utente_id`.
+- `GET /statistiche/ripetuti`: i miei bug con più di una ripetizione aperta da me (`HAVING > 1`), ordinati per numero di ripetizioni. Restituisce `id`, `titolo`, `tipo_errore` e `ripetizioni`.
+- `GET /statistiche/tipi`: le ripetizioni aperte da me raggruppate per `tipo_errore`, compresi i bug pubblici degli altri. Restituisce `tipo_errore` e `ripetizioni`.
+  - I bug senza `tipo_errore` formano un solo gruppo `null` (il frontend lo mostrerà come "Senza tipo"), così la somma torna con le ripetizioni salvate.
+  - Conta anche la creazione del bug, che è la sua prima ripetizione.
+- Test con aperture di due utenti diversi sullo stesso bug pubblico (15 test nuovi).
 
 **Finito quando:** i numeri corrispondono alle ripetizioni salvate, e le aperture degli altri sui miei bug pubblici non contano nelle mie statistiche.
 
