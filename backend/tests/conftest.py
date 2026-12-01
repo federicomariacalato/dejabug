@@ -3,6 +3,7 @@ from pathlib import Path
 
 NOME_DB_TEST = os.environ.get("DEJABUG_DB_TEST", "dejabug_test")
 os.environ["DATABASE_URL"] = f"postgresql+psycopg:///{NOME_DB_TEST}"
+os.environ["CHIAVE_SEGRETA_JWT"] = "chiave-usata-solo-nei-test-mai-in-produzione"
 
 import psycopg
 import pytest
@@ -10,8 +11,11 @@ from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
 from app.main import app
+from app.sicurezza import crea_token, hash_password
 
 SCHEMA = (Path(__file__).parent.parent / "schema.sql").read_text()
+PASSWORD_DEI_TEST = "password-dei-test"
+HASH_DEI_TEST = hash_password(PASSWORD_DEI_TEST)
 
 
 @pytest.fixture(autouse=True)
@@ -22,13 +26,24 @@ def database_come_nuovo():
         conn.execute(SCHEMA)
         conn.execute(
             "INSERT INTO utente (email, nome, password_hash) VALUES "
-            "('io@dejabug.test', 'Io', 'x'), ('altro@dejabug.test', 'Altro', 'x')"
+            "('io@dejabug.test', 'Io', %(hash)s), ('altro@dejabug.test', 'Altro', %(hash)s)",
+            {"hash": HASH_DEI_TEST},
         )
 
 
 @pytest.fixture
 def client():
+    return TestClient(app, headers={"Authorization": f"Bearer {crea_token(1)}"})
+
+
+@pytest.fixture
+def anonimo():
     return TestClient(app)
+
+
+@pytest.fixture
+def password():
+    return PASSWORD_DEI_TEST
 
 
 @pytest.fixture
