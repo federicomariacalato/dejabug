@@ -10,15 +10,18 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 | 0 | Preparazione | ✅ fatto | `preparazione` | — |
 | 1 | Rotte API dei bug | ✅ fatto | `rotte-api` | 0 |
 | 2 | Ricerca per somiglianza | da fare | `ricerca` | 1 |
+| 2b | Bug pubblici e ripetizioni dalla ricerca | da fare | `bug-pubblici` | 2 |
 | 3 | Login e account | da fare | `login` | 1 |
-| 4 | Statistiche | da fare | `statistiche` | 1 |
-| 5 | Deploy del backend | da fare | `deploy` | 2, 3, 4 |
+| 4 | Statistiche | da fare | `statistiche` | 2b |
+| 5 | Deploy del backend | da fare | `deploy` | 2b, 3, 4 |
 | 6 | Interfaccia React: account e bug | da fare | `react-bug` | 5 |
 | 7 | Interfaccia React: ricerca e statistiche | da fare | `react-ricerca` | 6 |
 | 8 | CLI `dejabug cerca` | da fare | `cli` | 5 |
 | 9 | Rifinitura dell'MVP | da fare | `rifinitura` | 7, 8 |
 
-Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo stesso vale per il 7 e l'8.
+Lo step 3 tocca file diversi dal 2 e dal 2b, e si può fare in qualsiasi momento dopo l'1. Il 4 aspetta il 2b, perché le statistiche contano le ripetizioni aperte dalla ricerca. Il 7 e l'8 si possono fare in qualsiasi ordine.
+
+Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve essere rapida, il pulsante "Mi è ricapitato" e i minuti persi spariscono, la ripetizione si conta quando apri un bug dalla ricerca, arrivano i badge del tipo di errore e i bug pubblici. I documenti in `dejabug_doc` sono già aggiornati.
 
 ---
 
@@ -34,7 +37,7 @@ Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo
 - `POST /bug/{id}/ripetizioni` ("Mi è ricapitato") e `GET /tecnologie?inizio=` (autocompletamento)
 - 46 test su `dejabug_test`
 
-## 2 · Ricerca per somiglianza
+## 2 · Ricerca per somiglianza ✅
 
 **Obiettivo:** incolli un errore e trovi i tuoi bug simili, anche se percorsi e numeri sono diversi.
 
@@ -53,6 +56,25 @@ Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo
 - una parola trova i bug che la contengono, senza badare a maiuscole e minuscole;
 - i bug degli altri utenti non compaiono.
 
+## 2b · Bug pubblici e ripetizioni dalla ricerca
+
+**Obiettivo:** trovi anche i bug pubblici degli altri, e ogni bug che apri dalla ricerca conta come ripetizione, senza click in più.
+
+- `schema.sql`, modelli e stampi:
+  - `bug`: `pubblico` (falso di default) e `tipo_errore` (può mancare);
+  - `ripetizione`: via `minuti_persi` e `commento`, arriva `utente_id` (chi ha aperto il bug).
+- `tipo_errore` ricavato al salvataggio dall'ultima riga: il nome dell'eccezione (`TypeError`, `ModuleNotFoundError`; per git `fatal`).
+- `BugNuovo` e `BugDati`: via `minuti_persi`, arriva `pubblico`. `Bug` in uscita restituisce anche `tipo_errore`, `pubblico`, `autore` (solo il nome) e `creato_il`.
+- `GET /bug/cerca`: cerca nei miei bug e nei pubblici degli altri, prima i miei.
+- `GET /bug/{id}`: un bug pubblico di un altro si può leggere. `PUT` e `DELETE` restano solo per l'autore (`404` per gli altri).
+- `POST /bug/{id}/ripetizioni`: senza corpo, registra un'apertura dalla ricerca a nome di chi la fa. Funziona anche sui bug pubblici degli altri.
+- Test aggiornati: quelli dei minuti e dei commenti spariscono, arrivano quelli di `tipo_errore`, dei bug pubblici e delle aperture.
+
+**Finito quando:**
+- un bug pubblico di un altro compare nella mia ricerca, dopo i miei, e lo posso leggere ma non modificare né cancellare;
+- un bug privato di un altro non compare mai;
+- aprire un bug pubblico di un altro aggiunge una ripetizione a me, non all'autore.
+
 ## 3 · Login e account
 
 **Obiettivo:** ognuno ha il suo diario, e senza login non si vede niente.
@@ -62,7 +84,7 @@ Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo
   - `crea_token` (JWT con `sub` ed `exp`, 240 minuti);
   - lettura del token.
 - `POST /utenti` (registrazione, con l'email in minuscolo), `POST /login`, `GET /utenti/io`
-- `DELETE /utenti/io`: chiede di reinserire la password e cancella anche bug e ripetizioni, a cascata.
+- `DELETE /utenti/io`: chiede di reinserire la password e cancella, a cascata, i suoi bug e le ripetizioni che ha aperto lui.
 - `utente_corrente` legge il token invece di restituire l'utente 1. Se l'utente non esiste più risponde `401`. Le rotte dei bug non cambiano.
 - `CHIAVE_SEGRETA_JWT` e `JWT_SCADENZA_MINUTI` letti dal `.env`.
 - I test esistenti passano un token, oppure sostituiscono `utente_corrente` con `dependency_overrides`.
@@ -73,13 +95,13 @@ Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo
 
 ## 4 · Statistiche
 
-**Obiettivo:** vedi quali errori ripeti e quanto tempo ti fanno perdere.
+**Obiettivo:** vedi quali errori ripeti e quali tipi di errore cerchi più spesso.
 
-- `GET /statistiche/ripetuti`: i bug con più di una ripetizione, ordinati per numero di ripetizioni.
-- `GET /statistiche/minuti`: i minuti persi per settimana. Le settimane si calcolano con `date_trunc('week', data AT TIME ZONE 'Europe/Rome')`.
-- Test con ripetizioni messe a cavallo di due settimane.
+- `GET /statistiche/ripetuti`: i miei bug con più di una ripetizione aperta da me, ordinati per numero di ripetizioni.
+- `GET /statistiche/tipi`: le ripetizioni aperte da me raggruppate per `tipo_errore`, compresi i bug pubblici degli altri.
+- Test con aperture di due utenti diversi sullo stesso bug pubblico.
 
-**Finito quando:** i numeri corrispondono alle ripetizioni salvate, e un utente vede solo i suoi.
+**Finito quando:** i numeri corrispondono alle ripetizioni salvate, e le aperture degli altri sui miei bug pubblici non contano nelle mie statistiche.
 
 ## 5 · Deploy del backend
 
@@ -94,14 +116,16 @@ Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo
 
 ## 6 · Interfaccia React: account e bug
 
-**Obiettivo:** usi il diario dal browser.
+**Obiettivo:** usi il diario dal browser, con meno click possibile.
 
 - Progetto in `frontend/`: registrazione, login (il token si salva nel browser), logout
+- Struttura della bozza su Claude Design: barra in alto, sidebar a sinistra, contenuto al centro.
 - Elenco dei miei bug, dettaglio, form di creazione e modifica:
   - campi obbligatori segnalati;
   - autocompletamento delle tecnologie;
-  - minuti persi tra le opzioni fisse.
-- Pulsante "Mi è ricapitato" con commento facoltativo, e cancellazione di un bug
+  - badge del tipo di errore e delle tecnologie;
+  - interruttore "pubblico", che prima apre una finestra con l'avviso sui dati sensibili.
+- Cancellazione di un bug
 - Cancellazione dell'account, reinserendo la password
 - Pensata per il computer: dal telefono non si rompe.
 
@@ -109,8 +133,9 @@ Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo
 
 ## 7 · Interfaccia React: ricerca e statistiche
 
-- Casella di ricerca in cui incolli un errore o scrivi una parola. Se non c'è nessun risultato, un messaggio lo dice. Da ogni risultato c'è "Mi è ricapitato".
-- Pagina delle statistiche con due grafici: errori ripetuti e minuti persi per settimana.
+- Ricerca in una finestra modale, che si apre da ogni pagina (anche con ⌘K / Ctrl+K): incolli un errore o scrivi una parola. Prima i miei bug, poi i pubblici degli altri con il nome dell'autore. Aprire un risultato registra la ripetizione.
+- Se non c'è nessun risultato, un messaggio lo dice e "Registra" apre il form con l'errore già compilato.
+- Pagina delle statistiche con due grafici: errori ripetuti e tipi di errore cercati.
 - Deploy del frontend.
 
 **Finito quando:** le user story 4 e 5 funzionano dal browser, online.
@@ -120,7 +145,7 @@ Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo
 **Obiettivo:** cerchi dal terminale, dove nascono gli errori.
 
 - `dejabug login`: salva il token in un file nella cartella home, leggibile solo da te.
-- `dejabug cerca "<errore>"`: usa la stessa API e mostra gli stessi risultati del web.
+- `dejabug cerca "<errore>"`: usa la stessa API e mostra gli stessi risultati del web. Scegliendo un risultato per leggerlo, si registra la ripetizione.
 - Installabile con `pip install -e .`.
 
 **Finito quando:** `dejabug cerca` dà gli stessi risultati della ricerca web, e senza login dice di fare login.
@@ -139,4 +164,4 @@ Gli step 2, 3 e 4 toccano file diversi e si possono fare in qualsiasi ordine. Lo
 
 ## Dopo l'MVP
 
-Bug pubblici (gli altri utenti li possono solo leggere, e il form avvisa prima di rendere pubblico un bug), commenti, valutazioni e contatore "ho avuto lo stesso bug", filtro e grafico per tecnologia, esportazione dei bug, responsive completo.
+Commenti sui bug pubblici, valutazioni e contatore "ho avuto lo stesso bug", filtro e grafico per tecnologia, esportazione dei bug, controllo automatico dei dati sensibili negli errori, responsive completo.
