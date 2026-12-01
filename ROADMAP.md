@@ -11,7 +11,7 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 | 1 | Rotte API dei bug | ✅ fatto | `rotte-api` | 0 |
 | 2 | Ricerca per somiglianza | ✅ fatto | `ricerca` | 1 |
 | 2b | Bug pubblici e ripetizioni dalla ricerca | ✅ fatto | `bug-pubblici` | 2 |
-| 3 | Login e account | da fare | `login` | 1 |
+| 3 | Login e account | ✅ fatto | `login` | 1 |
 | 4 | Statistiche | da fare | `statistiche` | 2b |
 | 5 | Deploy del backend | da fare | `deploy` | 2b, 3, 4 |
 | 6 | Interfaccia React: account e bug | da fare | `react-bug` | 5 |
@@ -75,7 +75,7 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 - un bug privato di un altro non compare mai;
 - aprire un bug pubblico di un altro aggiunge una ripetizione a me, non all'autore.
 
-## 3 · Login e account
+## 3 · Login e account ✅
 
 **Obiettivo:** ognuno ha il suo diario, e senza login non si vede niente.
 
@@ -83,11 +83,11 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
   - hash della password con argon2 (pwdlib);
   - `crea_token` (JWT con `sub` ed `exp`, 240 minuti);
   - lettura del token.
-- `POST /utenti` (registrazione, con l'email in minuscolo), `POST /login`, `GET /utenti/io`
-- `DELETE /utenti/io`: chiede di reinserire la password e cancella, a cascata, i suoi bug e le ripetizioni che ha aperto lui.
-- `utente_corrente` legge il token invece di restituire l'utente 1. Se l'utente non esiste più risponde `401`. Le rotte dei bug non cambiano.
+- `POST /utenti` (registrazione, con l'email in minuscolo; `409` se l'email è già usata), `POST /login` (JSON con `email` e `password`; email sconosciuta e password sbagliata danno lo stesso `401`), `GET /utenti/io`
+- `DELETE /utenti/io`: chiede di reinserire la password (`403` se è sbagliata, così il frontend non fa il logout) e cancella, a cascata, i suoi bug e le ripetizioni che ha aperto lui.
+- `utente_corrente` legge il token (`HTTPBearer`: su `/docs` si incolla il token in Authorize) invece di restituire l'utente 1. Se l'utente non esiste più risponde `401`. Le rotte dei bug non cambiano.
 - `CHIAVE_SEGRETA_JWT` e `JWT_SCADENZA_MINUTI` letti dal `.env`.
-- I test esistenti passano un token, oppure sostituiscono `utente_corrente` con `dependency_overrides`.
+- I test esistenti passano un token: il `client` di `conftest.py` ha quello dell'utente 1, il `client` `anonimo` nessuno.
 
 **Finito quando:**
 - senza token o con una password sbagliata si riceve `401`;
