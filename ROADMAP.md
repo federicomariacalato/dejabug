@@ -9,7 +9,7 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 |---|---|---|---|---|
 | 0 | Preparazione | ✅ fatto | `preparazione` | — |
 | 1 | Rotte API dei bug | ✅ fatto | `rotte-api` | 0 |
-| 2 | Ricerca per somiglianza | da fare | `ricerca` | 1 |
+| 2 | Ricerca per somiglianza | ✅ fatto | `ricerca` | 1 |
 | 2b | Bug pubblici e ripetizioni dalla ricerca | da fare | `bug-pubblici` | 2 |
 | 3 | Login e account | da fare | `login` | 1 |
 | 4 | Statistiche | da fare | `statistiche` | 2b |
