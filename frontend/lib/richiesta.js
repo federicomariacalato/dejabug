@@ -5,6 +5,9 @@ function messaggioDiCampo(errore) {
   if (["string_too_long", "too_long"].includes(errore.type)) {
     return "Testo troppo lungo";
   }
+  if (errore.msg.includes("not a valid email address")) {
+    return "Email non valida";
+  }
   return errore.msg.replace(/^Value error, /, "");
 }
 
