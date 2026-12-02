@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app.normalizza import normalizza_errore, trova_tipo_errore, ultima_riga
@@ -70,6 +72,14 @@ def test_normalizza_stesso_errore_in_due_progetti():
     secondo = 'FileNotFoundError: [Errno 2] No such file or directory: "/Users/fede/dejabug/backend/dati.csv"'
     assert normalizza_errore(primo) == normalizza_errore(secondo), \
         "Lo stesso errore nato in due cartelle diverse si normalizza allo stesso modo"
+
+
+@pytest.mark.parametrize("testo", ["a" * 100_000, "/" * 100_000, "a/" * 50_000])
+def test_normalizza_testo_lunghissimo_resta_veloce(testo):
+    inizio = time.perf_counter()
+    normalizza_errore(testo)
+    assert time.perf_counter() - inizio < 1, \
+        "Una riga lunghissima si normalizza in meno di un secondo: la regex non deve bloccare il server"
 
 
 @pytest.mark.parametrize(
