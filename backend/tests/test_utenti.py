@@ -72,12 +72,21 @@ def test_registra_email_gia_usata(anonimo):
         ("email", "non-una-email"),
         ("nome", "   "),
         ("password", "corta"),
+        ("nome", "n" * 51),
+        ("password", "p" * 129),
     ],
 )
 def test_registra_dati_non_validi(anonimo, campo, valore):
     risposta = anonimo.post("/utenti", json={**NUOVO, campo: valore})
     assert risposta.status_code == 422, \
-        "Serve un'email valida, un nome non vuoto e una password di almeno 8 caratteri"
+        "Serve un'email valida, un nome da 1 a 50 caratteri e una password da 8 a 128 caratteri"
+
+
+def test_registra_nome_e_password_lunghi_proprio_il_massimo(anonimo):
+    utente = registra(anonimo, nome="n" * 50, password="p" * 128)
+    assert utente["nome"] == "n" * 50, "Un nome di 50 caratteri esatti si salva"
+    assert login(anonimo, "fede@esempio.it", "p" * 128).status_code == 200, \
+        "Con una password di 128 caratteri esatti ci si registra e si fa login"
 
 
 def test_login(anonimo):

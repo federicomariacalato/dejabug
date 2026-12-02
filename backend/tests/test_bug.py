@@ -144,6 +144,36 @@ def test_crea_bug_senza_tecnologie(client, tecnologie):
         "Serve almeno una tecnologia, e una tecnologia non può essere vuota"
 
 
+MASSIMI = [("errore", 20_000), ("causa", 10_000), ("soluzione", 10_000)]
+
+
+@pytest.mark.parametrize("campo, massimo", MASSIMI)
+def test_crea_bug_campo_troppo_lungo(client, campo, massimo):
+    risposta = client.post("/bug", json={**NUOVO, campo: "x" * (massimo + 1)})
+    assert risposta.status_code == 422, f"{campo} ha al massimo {massimo} caratteri: oltre, 422"
+
+
+@pytest.mark.parametrize("campo, massimo", MASSIMI)
+def test_crea_bug_campo_lungo_proprio_il_massimo(client, campo, massimo):
+    bug = crea(client, **{campo: "x" * massimo})
+    assert len(bug[campo]) == massimo, f"{campo} di {massimo} caratteri esatti si salva"
+
+
+def test_crea_bug_tecnologia_troppo_lunga(client):
+    assert client.post("/bug", json={**NUOVO, "tecnologie": ["t" * 31]}).status_code == 422, \
+        "Una tecnologia ha al massimo 30 caratteri"
+    assert crea(client, tecnologie=["t" * 30])["tecnologie"] == ["t" * 30], \
+        "Una tecnologia di 30 caratteri esatti si salva"
+
+
+def test_crea_bug_troppe_tecnologie(client):
+    undici = [f"tecnologia{numero}" for numero in range(11)]
+    assert client.post("/bug", json={**NUOVO, "tecnologie": undici}).status_code == 422, \
+        "Un bug ha al massimo 10 tecnologie"
+    assert len(crea(client, tecnologie=undici[:10])["tecnologie"]) == 10, \
+        "Un bug con 10 tecnologie esatte si salva"
+
+
 def test_crea_bug_tecnologie_minuscole_e_condivise(client, sql):
     crea(client, tecnologie=["Git"])
     bug = crea(client, tecnologie=["git", " GIT "])

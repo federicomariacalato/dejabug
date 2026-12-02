@@ -46,3 +46,10 @@ def test_get_tecnologie_con_inizio_maiuscolo(client, sql):
     bug_con_tecnologie(sql, IO, "python", "git")
     risposta = client.get("/tecnologie", params={"inizio": "PY"})
     assert risposta.json() == ["python"], "?inizio=PY vale come ?inizio=py"
+
+
+def test_get_tecnologie_con_inizio_troppo_lungo(client):
+    risposta = client.get("/tecnologie", params={"inizio": "t" * 31})
+    assert risposta.status_code == 422, "inizio ha al massimo 30 caratteri, come una tecnologia: oltre, 422"
+    assert client.get("/tecnologie", params={"inizio": "t" * 30}).json() == [], \
+        "inizio di 30 caratteri esatti funziona"

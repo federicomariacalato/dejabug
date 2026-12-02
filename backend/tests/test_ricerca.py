@@ -171,3 +171,9 @@ def test_cerca_non_e_letto_come_id(client):
 def test_cerca_senza_testo(client, parametri):
     risposta = client.get("/bug/cerca", params=parametri)
     assert risposta.status_code == 422, "Senza testo da cercare la risposta è 422"
+
+
+def test_cerca_testo_troppo_lungo(client):
+    risposta = client.get("/bug/cerca", params={"q": "a" * 2001})
+    assert risposta.status_code == 422, "Il testo da cercare ha al massimo 2000 caratteri: oltre, 422"
+    assert cerca(client, "a" * 2000) == [], "Un testo di 2000 caratteri esatti si cerca"
