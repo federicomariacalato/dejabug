@@ -1,5 +1,6 @@
 import { Geist, JetBrains_Mono, Oxanium } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { FornitoreQuery } from "@/components/fornitore-query";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
@@ -20,7 +21,7 @@ export default function RootLayout({ children }) {
     >
       <body>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          {children}
+          <FornitoreQuery>{children}</FornitoreQuery>
         </ThemeProvider>
       </body>
     </html>
