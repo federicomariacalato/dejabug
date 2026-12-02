@@ -1,6 +1,6 @@
 import re
 
-PERCORSO = re.compile(r"(?:\b[a-z]:)?(?:[\w.~-]*[/\\])+[\w.-]+")
+PERCORSO = re.compile(r"(?<![\w.~/\\-])(?:\b[a-z]:)?(?:[\w.~-]*+[/\\])++[\w.-]+")
 INDIRIZZO = re.compile(r"0x[0-9a-f]+")
 NUMERO = re.compile(r"\b\d+\b")
 ECCEZIONE = re.compile(r"\b(?:\w+\.)*(\w+(?:Error|Exception|Warning))\b")
