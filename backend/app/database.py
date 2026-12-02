@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session
@@ -9,7 +10,7 @@ class Impostazioni(BaseSettings):
     model_config = SettingsConfigDict(env_file=Path(__file__).parent.parent / ".env", extra="ignore")
 
     database_url: str
-    chiave_segreta_jwt: str
+    chiave_segreta_jwt: str = Field(min_length=32)
     jwt_scadenza_minuti: int = 240
 
 
