@@ -135,6 +135,14 @@ def test_crea_bug_campo_obbligatorio_di_soli_spazi(client, campo):
     assert risposta.status_code == 422, f"{campo} fatto solo di spazi vale come vuoto: 422"
 
 
+@pytest.mark.parametrize("campo", ["errore", "causa", "soluzione"])
+@pytest.mark.parametrize("valore", ["\x1c", "\x1c\x1d\x1e\x1f", " \n \n "])
+def test_crea_bug_campo_senza_righe_di_testo(client, campo, valore):
+    risposta = client.post("/bug", json={**NUOVO, campo: valore})
+    assert risposta.status_code == 422, \
+        f"{campo} fatto solo di caratteri invisibili o righe vuote vale come vuoto: 422, non 500"
+
+
 @pytest.mark.parametrize("tecnologie", [None, [], ["   "]])
 def test_crea_bug_senza_tecnologie(client, tecnologie):
     corpo = {k: v for k, v in NUOVO.items() if k != "tecnologie"}

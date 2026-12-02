@@ -167,7 +167,10 @@ def test_cerca_non_e_letto_come_id(client):
         "/bug/cerca va dichiarata prima di /bug/{bug_id}, altrimenti 'cerca' è letto come un id"
 
 
-@pytest.mark.parametrize("parametri", [{}, {"q": ""}, {"q": "   "}])
+@pytest.mark.parametrize(
+    "parametri",
+    [{}, {"q": ""}, {"q": "   "}, {"q": "\x1c"}, {"q": "\x1c\x1d\x1e\x1f"}, {"q": " \n \n "}],
+)
 def test_cerca_senza_testo(client, parametri):
     risposta = client.get("/bug/cerca", params=parametri)
     assert risposta.status_code == 422, "Senza testo da cercare la risposta è 422"
