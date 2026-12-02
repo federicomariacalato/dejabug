@@ -79,6 +79,7 @@ def bug_in_uscita(db: Session, bug: BugDB, utente: UtenteDB) -> Bug:
         mio=bug.utente_id == utente.id,
         autore=db.get(UtenteDB, bug.utente_id).nome,
         creato_il=bug.creato_il,
+        modificato_il=bug.modificato_il,
         ripetizioni=ripetizioni,
     )
 

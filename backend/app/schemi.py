@@ -77,6 +77,7 @@ class Bug(BaseModel):
     mio: bool
     autore: str
     creato_il: datetime
+    modificato_il: datetime
     ripetizioni: int
 
 
