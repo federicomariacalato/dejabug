@@ -13,7 +13,6 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { richiesta } from "@/lib/richiesta";
 
@@ -26,7 +25,6 @@ export function BarraLaterale() {
   const percorso = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { setOpenMobile } = useSidebar();
   const io = useQuery({ queryKey: ["io"], queryFn: () => richiesta("/utenti/io") });
   const bug = useQuery({ queryKey: ["bug"], queryFn: () => richiesta("/bug") });
   const esci = useMutation({
@@ -38,7 +36,7 @@ export function BarraLaterale() {
   });
 
   return (
-    <Sidebar className="top-(--altezza-barra) h-[calc(100svh-var(--altezza-barra))]!">
+    <Sidebar collapsible="none" className="w-full border-b md:sticky md:top-(--altezza-barra) md:h-[calc(100svh-var(--altezza-barra))] md:w-(--sidebar-width) md:border-r md:border-b-0">
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
@@ -46,7 +44,7 @@ export function BarraLaterale() {
               <SidebarMenuItem key={indirizzo}>
                 <SidebarMenuButton
                   isActive={percorso === indirizzo}
-                  render={<Link href={indirizzo} onClick={() => setOpenMobile(false)} />}
+                  render={<Link href={indirizzo} />}
                 >
                   <Icona />
                   <span>{etichetta}</span>
@@ -63,7 +61,7 @@ export function BarraLaterale() {
             <SidebarMenuButton
               size="lg"
               isActive={percorso === "/account"}
-              render={<Link href="/account" onClick={() => setOpenMobile(false)} />}
+              render={<Link href="/account" />}
             >
               <span className="flex min-w-0 flex-col leading-tight">
                 <span className="truncate font-medium">{io.data?.nome ?? "…"}</span>
