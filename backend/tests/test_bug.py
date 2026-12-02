@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 
 IO = 1
@@ -62,6 +64,8 @@ def test_crea_bug(client, sql):
     assert bug["mio"] is True, "Il bug appena creato è mio"
     assert bug["autore"] == "Io", "autore è il nome di chi l'ha scritto"
     assert bug.get("creato_il"), "La risposta contiene la data di creazione"
+    assert bug.get("modificato_il") == bug["creato_il"], \
+        "Un bug appena creato ha la data di modifica uguale a quella di creazione"
 
     righe = sql("SELECT utente_id FROM bug WHERE id = %s", (bug["id"],))
     assert righe, "Il bug non è nel database: manca db.commit()?"
@@ -294,6 +298,8 @@ def test_modifica_bug(client, sql):
     assert bug["tecnologie"] == ["pip"], "Le tecnologie si sostituiscono: quelle vecchie spariscono"
     assert bug["ripetizioni"] == 2, "Modificare un bug non tocca le ripetizioni"
     assert bug["pubblico"] is True, "Con la modifica il bug può diventare pubblico"
+    assert datetime.fromisoformat(bug["modificato_il"]) > datetime.fromisoformat(bug["creato_il"]), \
+        "La risposta della modifica contiene la nuova data di modifica"
 
     riga = sql("SELECT * FROM bug WHERE id = %s", (bug_id,))[0]
     assert riga["errore"] == MODIFICA["errore"], "La modifica non è nel database: manca db.commit()?"
