@@ -1,4 +1,7 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import AfterValidator
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
@@ -6,7 +9,7 @@ from app.database import get_db
 from app.dipendenze import utente_corrente
 from app.modelli import BugDB, BugTecnologiaDB, RipetizioneDB, TecnologiaDB, UtenteDB
 from app.normalizza import normalizza_errore, trova_tipo_errore, ultima_riga
-from app.schemi import Bug, BugDati, Ripetizione
+from app.schemi import Bug, BugDati, Ripetizione, con_una_riga_di_testo
 
 router = APIRouter(prefix="/bug", tags=["bug"])
 
@@ -111,7 +114,7 @@ def elenco_bug(
 
 @router.get("/cerca")
 def cerca_bug(
-    q: str = Query(min_length=1, max_length=2000, pattern=r"\S"),
+    q: Annotated[str, Query(max_length=2000), AfterValidator(con_una_riga_di_testo)],
     db: Session = Depends(get_db),
     utente: UtenteDB = Depends(utente_corrente),
 ) -> list[Bug]:
