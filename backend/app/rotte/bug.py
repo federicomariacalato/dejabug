@@ -111,7 +111,7 @@ def elenco_bug(
 
 @router.get("/cerca")
 def cerca_bug(
-    q: str = Query(min_length=1, pattern=r"\S"),
+    q: str = Query(min_length=1, max_length=2000, pattern=r"\S"),
     db: Session = Depends(get_db),
     utente: UtenteDB = Depends(utente_corrente),
 ) -> list[Bug]:

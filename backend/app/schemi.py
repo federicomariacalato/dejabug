@@ -3,16 +3,18 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
-TestoObbligatorio = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 Titolo = Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
-Tecnologia = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1)]
+Errore = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)]
+Testo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10_000)]
+Tecnologia = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=30)]
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
-Password = Annotated[str, StringConstraints(min_length=8)]
+Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
 
 
 class UtenteNuovo(BaseModel):
     email: Email
-    nome: TestoObbligatorio
+    nome: Nome
     password: Password
 
 
@@ -41,10 +43,10 @@ class ConfermaPassword(BaseModel):
 
 class BugDati(BaseModel):
     titolo: Titolo = ""
-    errore: TestoObbligatorio
-    causa: TestoObbligatorio
-    soluzione: TestoObbligatorio
-    tecnologie: list[Tecnologia] = Field(min_length=1)
+    errore: Errore
+    causa: Testo
+    soluzione: Testo
+    tecnologie: list[Tecnologia] = Field(min_length=1, max_length=10)
     pubblico: bool = False
 
 

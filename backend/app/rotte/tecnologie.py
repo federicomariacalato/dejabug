@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/tecnologie", tags=["tecnologie"])
 
 @router.get("")
 def elenco_tecnologie(
-    inizio: str = "",
+    inizio: str = Query("", max_length=30),
     db: Session = Depends(get_db),
     utente: UtenteDB = Depends(utente_corrente),
 ) -> list[str]:
