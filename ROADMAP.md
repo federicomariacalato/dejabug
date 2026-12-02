@@ -13,13 +13,15 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 | 2b | Bug pubblici e ripetizioni dalla ricerca | ✅ fatto | `bug-pubblici` | 2 |
 | 3 | Login e account | ✅ fatto | `login` | 1 |
 | 4 | Statistiche | ✅ fatto | `statistiche` | 2b |
-| 5 | Deploy del backend | da fare | `deploy` | 2b, 3, 4 |
-| 6 | Interfaccia React: account e bug | da fare | `react-bug` | 5 |
-| 7 | Interfaccia React: ricerca e statistiche | da fare | `react-ricerca` | 6 |
-| 8 | CLI `dejabug cerca` | da fare | `cli` | 5 |
-| 9 | Rifinitura dell'MVP | da fare | `rifinitura` | 7, 8 |
+| 5 | Interfaccia React: account e bug | da fare | `react-bug` | 2b, 3, 4 |
+| 6 | Interfaccia React: ricerca e statistiche | da fare | `react-ricerca` | 5 |
+| 7 | CLI `dejabug cerca` | da fare | `cli` | 3 |
+| 8 | Deploy di backend e frontend | da fare | `deploy` | 6, 7 |
+| 9 | Rifinitura dell'MVP | da fare | `rifinitura` | 8 |
 
-Lo step 3 tocca file diversi dal 2 e dal 2b, e si può fare in qualsiasi momento dopo l'1. Il 4 aspetta il 2b, perché le statistiche contano le ripetizioni aperte dalla ricerca. Il 7 e l'8 si possono fare in qualsiasi ordine.
+Lo step 3 tocca file diversi dal 2 e dal 2b, e si può fare in qualsiasi momento dopo l'1. Il 4 aspetta il 2b, perché le statistiche contano le ripetizioni aperte dalla ricerca. La CLI (7) si può fare anche prima o insieme all'interfaccia React (5 e 6).
+
+Il deploy (2 dic) è spostato alla fine: frontend e CLI si sviluppano contro il backend in locale, e poi backend e frontend vanno online insieme, in uno step solo.
 
 Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve essere rapida, il pulsante "Mi è ricapitato" e i minuti persi spariscono, la ripetizione si conta quando apri un bug dalla ricerca, arrivano i badge del tipo di errore e i bug pubblici. I documenti in `dejabug_doc` sono già aggiornati.
 
@@ -106,18 +108,7 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 
 **Finito quando:** i numeri corrispondono alle ripetizioni salvate, e le aperture degli altri sui miei bug pubblici non contano nelle mie statistiche.
 
-## 5 · Deploy del backend
-
-**Obiettivo:** l'API è online, con un indirizzo pubblico in HTTPS.
-
-- Scegliere il database (Supabase, Neon o simili) ed eseguire `schema.sql`.
-- Scegliere dove far girare FastAPI (Render o simili), con `DATABASE_URL` e `CHIAVE_SEGRETA_JWT` impostati sul servizio.
-- CORS aperto solo all'indirizzo del frontend. `/salute` serve al servizio per controllare che l'app sia viva.
-- Nel `README`: come si ricrea tutto da zero in pochi minuti.
-
-**Finito quando:** da Postman, sull'indirizzo pubblico, ti registri, fai login e crei un bug.
-
-## 6 · Interfaccia React: account e bug
+## 5 · Interfaccia React: account e bug
 
 **Obiettivo:** usi il diario dal browser, con meno click possibile.
 
@@ -134,16 +125,15 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 
 **Finito quando:** le user story 1, 2 e 3 funzionano dal browser.
 
-## 7 · Interfaccia React: ricerca e statistiche
+## 6 · Interfaccia React: ricerca e statistiche
 
 - Ricerca in una finestra modale, che si apre da ogni pagina (anche con ⌘K / Ctrl+K): incolli un errore o scrivi una parola. Prima i miei bug, poi i pubblici degli altri con il nome dell'autore. Aprire un risultato registra la ripetizione.
 - Se non c'è nessun risultato, un messaggio lo dice e "Registra" apre il form con l'errore già compilato.
 - Pagina delle statistiche con due grafici: errori ripetuti e tipi di errore cercati.
-- Deploy del frontend.
 
-**Finito quando:** le user story 4 e 5 funzionano dal browser, online.
+**Finito quando:** le user story 4 e 5 funzionano dal browser, in locale.
 
-## 8 · CLI `dejabug cerca`
+## 7 · CLI `dejabug cerca`
 
 **Obiettivo:** cerchi dal terminale, dove nascono gli errori.
 
@@ -152,6 +142,19 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 - Installabile con `pip install -e .`.
 
 **Finito quando:** `dejabug cerca` dà gli stessi risultati della ricerca web, e senza login dice di fare login.
+
+## 8 · Deploy di backend e frontend
+
+**Obiettivo:** DejaBug è online, con un indirizzo pubblico in HTTPS, e la CLI lo usa.
+
+- Scegliere il database (Supabase, Neon o simili) ed eseguire `schema.sql`.
+- Scegliere dove far girare FastAPI (Render o simili), con `DATABASE_URL` e `CHIAVE_SEGRETA_JWT` impostati sul servizio.
+- Scegliere dove pubblicare il frontend React, con l'indirizzo dell'API online.
+- CORS aperto solo all'indirizzo del frontend. `/salute` serve al servizio per controllare che l'app sia viva.
+- La CLI punta all'indirizzo online.
+- Nel `README`: come si ricrea tutto da zero in pochi minuti.
+
+**Finito quando:** dal browser, sull'indirizzo pubblico, ti registri, fai login, crei un bug e lo ritrovi con la ricerca; `dejabug cerca` dà gli stessi risultati.
 
 ## 9 · Rifinitura dell'MVP
 
