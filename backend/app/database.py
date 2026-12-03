@@ -16,7 +16,11 @@ class Impostazioni(BaseSettings):
 
 impostazioni = Impostazioni()
 
-engine = create_engine(impostazioni.database_url)
+engine = create_engine(
+    impostazioni.database_url,
+    pool_pre_ping=True,
+    connect_args={"prepare_threshold": None},
+)
 
 
 class Base(DeclarativeBase):
