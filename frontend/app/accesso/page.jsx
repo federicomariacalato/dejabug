@@ -1,9 +1,8 @@
 "use client";
 
 import { RiErrorWarningLine } from "@remixicon/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import mascotte from "@/public/mascotte.png";
 import { useId } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,15 +25,10 @@ function Campo({ nome, etichetta, errore, ...attributi }) {
 }
 
 function ModuloAccesso({ registrazione }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const accesso = useMutation({
     mutationFn: (dati) =>
       richiesta(registrazione ? "/registrazione" : "/login", { metodo: "POST", corpo: dati }),
-    onSuccess: () => {
-      queryClient.clear();
-      router.replace("/");
-    },
+    onSuccess: () => window.location.replace("/"),
   });
   const campi = accesso.error?.campi ?? {};
 
