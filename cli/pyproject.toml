@@ -18,9 +18,9 @@ dependencies = [
 [project.optional-dependencies]
 test = ["pytest==9.2.0"]
 
-# scrivere "dejabug" nel terminale avvia app, che sta in dejabug/comandi.py
+# scrivere "dejabug" nel terminale chiama avvia, che sta in dejabug/comandi.py
 [project.scripts]
-dejabug = "dejabug.comandi:app"
+dejabug = "dejabug.comandi:avvia"
 
 [tool.setuptools]
 packages = ["dejabug"]
