@@ -15,7 +15,7 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 | 4 | Statistiche | ✅ fatto | `statistiche` | 2b |
 | 5 | Interfaccia React: account e bug | ✅ fatto | `react-bug` | 2b, 3, 4 |
 | 6 | Interfaccia React: ricerca e statistiche | ✅ fatto | `react-ricerca` | 5 |
-| 7 | CLI `dejabug cerca` | da fare | `cli` | 3 |
+| 7 | CLI `dejabug cerca` | ✅ fatto | `cli` | 3 |
 | 8 | Deploy di backend e frontend | da fare | `deploy` | 6, 7 |
 | 9 | Rifinitura dell'MVP | da fare | `rifinitura` | 8 |
 
@@ -133,7 +133,7 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 
 **Finito quando:** le user story 4 e 5 funzionano dal browser, in locale.
 
-## 7 · CLI `dejabug cerca`
+## 7 · CLI `dejabug cerca` ✅
 
 **Obiettivo:** cerchi dal terminale, dove nascono gli errori.
 
