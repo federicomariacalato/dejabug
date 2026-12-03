@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FormBug } from "@/components/form-bug";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-}));
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+const BUG = { id: 3, titolo: "t", errore: "e", causa: "c", soluzione: "s", tecnologie: ["git"], pubblico: false };
 
 let fetchFinto;
 
@@ -18,6 +20,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  push.mockReset();
 });
 
 function disegna(props = {}) {
@@ -107,5 +110,32 @@ describe("FormBug", () => {
     expect(screen.getByLabelText(/Causa/).value).toBe("La causa");
     expect(screen.getByLabelText(/Soluzione/).value).toBe("La soluzione");
     expect(screen.getByText("git")).toBeTruthy();
+  });
+
+  it("se cade la rete durante il salvataggio il testo resta nel form", async () => {
+    const utente = disegna({ bug: BUG });
+    fetchFinto.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await utente.type(screen.getByLabelText(/Causa/), " più lunga");
+    await utente.click(screen.getByRole("button", { name: "Salva il bug" }));
+
+    expect(await screen.findByText(/Il bug non è stato salvato/)).toBeTruthy();
+    expect(screen.getByLabelText(/Causa/).value).toBe("c più lunga");
+  });
+
+  it("finché la pagina non cambia un secondo click non salva di nuovo", async () => {
+    let paginaCambiata;
+    push.mockReturnValue(new Promise((fatto) => (paginaCambiata = fatto)));
+    const utente = disegna({ bug: BUG });
+    fetchFinto.mockImplementation(
+      async (_, opzioni) => new Response(JSON.stringify(opzioni.method === "PUT" ? BUG : ["git"]), { status: 200 }),
+    );
+
+    await utente.click(screen.getByRole("button", { name: "Salva il bug" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/bug/3"));
+    await utente.click(screen.getByRole("button", { name: /Salva/ }));
+
+    expect(chiamateDiSalvataggio()).toHaveLength(1);
+    await act(async () => paginaCambiata());
   });
 });

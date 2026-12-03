@@ -6,7 +6,7 @@ import { proxy } from "@/proxy";
 const SITO = "http://localhost:3000";
 
 function richiesta(percorso, { metodo = "GET", conCookie = false, origine = SITO } = {}) {
-  const intestazioni = {};
+  const intestazioni = { host: "localhost:3000" };
   if (conCookie) {
     intestazioni.cookie = "dejabug_token=un-token";
   }
@@ -48,8 +48,19 @@ describe("proxy", () => {
     expect(risposta.status).toBe(403);
   });
 
-  it("una modifica senza Origin risponde 403", () => {
-    const senzaOrigine = new NextRequest(`${SITO}/api/esci`, { method: "POST", headers: { cookie: "dejabug_token=x" } });
-    expect(proxy(senzaOrigine).status).toBe(403);
+  it("una modifica senza un Origin valido risponde 403", () => {
+    for (const origine of [{}, { origin: "null" }]) {
+      const intestazioni = { host: "localhost:3000", cookie: "dejabug_token=x", ...origine };
+      const senzaOrigine = new NextRequest(`${SITO}/api/esci`, { method: "POST", headers: intestazioni });
+      expect(proxy(senzaOrigine).status).toBe(403);
+    }
+  });
+
+  it("con un dominio vero il login passa, anche se Next vede localhost", () => {
+    const online = new NextRequest(`${SITO}/api/login`, {
+      method: "POST",
+      headers: { host: "dejabug.example", origin: "https://dejabug.example" },
+    });
+    expect(proxy(online).headers.get("x-middleware-next")).toBe("1");
   });
 });
