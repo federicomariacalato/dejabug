@@ -1,6 +1,7 @@
 import { RiAddLine } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";
+import { Ricerca } from "@/components/ricerca";
 import { buttonVariants } from "@/components/ui/button";
 import mascotte from "@/public/mascotte.png";
 
@@ -11,8 +12,8 @@ export function BarraInAlto() {
         <Image src={mascotte} alt="" width={32} height={32} className="[image-rendering:pixelated]" />
         DejaBug
       </Link>
-      <div className="flex-1" />
-      <Link href="/bug/nuovo" className={buttonVariants({ size: "lg" })}>
+      <Ricerca />
+      <Link href="/bug/nuovo" className={buttonVariants({ size: "lg", className: "ml-auto" })}>
         <RiAddLine />
         Nuovo bug
       </Link>
