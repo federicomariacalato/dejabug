@@ -3,9 +3,10 @@ import { NextResponse } from "next/server";
 const API_SENZA_LOGIN = ["/api/login", "/api/registrazione"];
 
 export function proxy(request) {
-  const { pathname, origin } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   const modificaDati = !["GET", "HEAD"].includes(request.method);
-  if (modificaDati && request.headers.get("origin") !== origin) {
+  const sitoDiPartenza = URL.parse(request.headers.get("origin"))?.host;
+  if (modificaDati && sitoDiPartenza !== request.headers.get("host")) {
     return Response.json({ detail: "Richiesta da un altro sito" }, { status: 403 });
   }
 
