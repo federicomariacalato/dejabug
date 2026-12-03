@@ -4,7 +4,7 @@ import httpx
 
 from dejabug.sessione import leggi_token
 
-INDIRIZZO = os.environ.get("DEJABUG_API_URL", "http://127.0.0.1:8000").rstrip("/")
+INDIRIZZO = os.environ.get("DEJABUG_API_URL", "https://dejabug-api.vercel.app").rstrip("/")
 ATTESA_SECONDI = 60
 LUNGHEZZA_RICERCA = 2000
 
