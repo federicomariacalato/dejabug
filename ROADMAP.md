@@ -13,7 +13,7 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 | 2b | Bug pubblici e ripetizioni dalla ricerca | ✅ fatto | `bug-pubblici` | 2 |
 | 3 | Login e account | ✅ fatto | `login` | 1 |
 | 4 | Statistiche | ✅ fatto | `statistiche` | 2b |
-| 5 | Interfaccia React: account e bug | da fare | `react-bug` | 2b, 3, 4 |
+| 5 | Interfaccia React: account e bug | ✅ fatto | `react-bug` | 2b, 3, 4 |
 | 6 | Interfaccia React: ricerca e statistiche | da fare | `react-ricerca` | 5 |
 | 7 | CLI `dejabug cerca` | da fare | `cli` | 3 |
 | 8 | Deploy di backend e frontend | da fare | `deploy` | 6, 7 |
@@ -108,7 +108,7 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 
 **Finito quando:** i numeri corrispondono alle ripetizioni salvate, e le aperture degli altri sui miei bug pubblici non contano nelle mie statistiche.
 
-## 5 · Interfaccia React: account e bug
+## 5 · Interfaccia React: account e bug ✅
 
 **Obiettivo:** usi il diario dal browser, con meno click possibile.
 
