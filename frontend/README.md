@@ -1,9 +1,11 @@
 <!-- README.md · Come si avvia l'interfaccia web. -->
-<!-- In cinque passi, con il backend già acceso. -->
+<!-- In cinque passi, con il backend già acceso, e come si mette online. -->
 
 # DejaBug · frontend
 
 L'interfaccia web del diario dei bug: Next.js in JavaScript, Tailwind e shadcn, con TanStack Query per caricamento ed errori e Recharts per i grafici.
+
+Online: https://dejabug.vercel.app
 
 Serve **Node 22** (controlla con `node --version`) e il backend acceso: segui prima `backend/README.md`.
 
@@ -12,6 +14,14 @@ Serve **Node 22** (controlla con `node --version`) e il backend acceso: segui pr
 3. Avvia l'interfaccia: `npm run dev` e apri http://localhost:3000
 4. Test: `npm test`
 5. Controllo dello stile del codice: `npm run lint`
+
+## Metterlo online da zero
+
+Prima metti online database e backend: vedi [`backend/README.md`](../backend/README.md).
+
+1. Su Vercel importa lo stesso repository una seconda volta, con nome `dejabug`, **Root Directory** `frontend` e **Framework Preset** Next.js.
+2. Aggiungi la variabile `API_URL` con l'indirizzo del backend, senza `/` alla fine.
+3. Premi **Deploy**, apri l'indirizzo e prova a registrarti.
 
 ## Dove sta il codice
 

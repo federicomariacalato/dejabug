@@ -4,7 +4,7 @@
 
 Cerca dal terminale gli errori che hai già risolto, con gli stessi risultati del sito.
 
-Serve **Python 3.13** e il backend acceso (vedi [`backend/README.md`](../backend/README.md)).
+Serve **Python 3.13** e un account su https://dejabug.vercel.app.
 
 ## Installazione
 
@@ -31,7 +31,7 @@ Se l'errore contiene `"`, `$` o apici inversi, non scriverlo tra virgolette: usa
 
 ## Impostazioni
 
-- **Indirizzo del backend:** `http://127.0.0.1:8000`. Per cambiarlo: `export DEJABUG_API_URL=https://...`
+- **Indirizzo del backend:** `https://dejabug-api.vercel.app`. Per usare quello locale: `export DEJABUG_API_URL=http://127.0.0.1:8000`, poi rifai `dejabug login`
 - **Token:** sta in `~/.dejabug-token`, leggibile solo da te, e scade dopo qualche ora. La password non viene salvata.
 
 ## Test
