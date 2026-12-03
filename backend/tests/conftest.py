@@ -9,7 +9,9 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
+from sqlalchemy import event
 
+from app.database import engine
 from app.main import app
 from app.sicurezza import crea_token, hash_password
 
@@ -54,3 +56,20 @@ def sql():
             return cur.fetchall() if cur.description else []
 
     return esegui
+
+
+@pytest.fixture
+def conta_query():
+    query = []
+
+    def registra(conn, cursor, statement, parameters, context, executemany):
+        query.append(statement)
+
+    def conta(azione):
+        query.clear()
+        azione()
+        return len(query)
+
+    event.listen(engine, "before_cursor_execute", registra)
+    yield conta
+    event.remove(engine, "before_cursor_execute", registra)

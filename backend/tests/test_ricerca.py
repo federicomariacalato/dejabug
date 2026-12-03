@@ -1,6 +1,7 @@
 import pytest
 
 from app.normalizza import normalizza_errore, trova_tipo_errore
+from app.rotte.bug import MASSIMO_RISULTATI
 
 ALTRO = 2
 
@@ -180,3 +181,24 @@ def test_cerca_testo_troppo_lungo(client):
     risposta = client.get("/bug/cerca", params={"q": "a" * 2001})
     assert risposta.status_code == 422, "Il testo da cercare ha al massimo 2000 caratteri: oltre, 422"
     assert cerca(client, "a" * 2000) == [], "Un testo di 2000 caratteri esatti si cerca"
+
+
+def test_cerca_si_ferma_ai_primi_risultati_e_tiene_i_miei(client, sql):
+    for _ in range(MASSIMO_RISULTATI):
+        bug_di_un_altro(sql, traceback_modulo("requests"), pubblico=True)
+    mio = crea(client)
+    risultati = cerca(client, "venv")
+    assert len(risultati) == MASSIMO_RISULTATI, "La ricerca restituisce al massimo MASSIMO_RISULTATI bug"
+    assert risultati[0]["id"] == mio["id"], "Il limite toglie gli ultimi risultati, non i miei bug"
+
+
+@pytest.mark.parametrize("percorso", ["/bug", "/bug/cerca?q=venv"])
+def test_le_query_non_aumentano_con_i_bug(client, sql, conta_query, percorso):
+    crea(client)
+    bug_di_un_altro(sql, traceback_modulo("requests"), pubblico=True)
+    con_pochi_bug = conta_query(lambda: client.get(percorso))
+    for _ in range(5):
+        crea(client)
+        bug_di_un_altro(sql, traceback_modulo("requests"), pubblico=True)
+    assert conta_query(lambda: client.get(percorso)) == con_pochi_bug, \
+        "Tecnologie, ripetizioni e autori si leggono in blocco, non un bug alla volta"
