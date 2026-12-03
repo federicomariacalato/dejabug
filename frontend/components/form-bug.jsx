@@ -56,6 +56,7 @@ export function FormBug({ bug, erroreIniziale = "", dopoSalvataggio }) {
     mutationFn: (dati) =>
       richiesta(bug ? `/bug/${bug.id}` : "/bug", { metodo: bug ? "PUT" : "POST", corpo: dati }),
     onSuccess: (salvato) => {
+      queryClient.setQueryData(["bug", String(salvato.id)], salvato);
       queryClient.invalidateQueries({ queryKey: ["bug"] });
       queryClient.invalidateQueries({ queryKey: ["tecnologie"] });
       iniziaCambioPagina(() => router.push(`/bug/${salvato.id}`));

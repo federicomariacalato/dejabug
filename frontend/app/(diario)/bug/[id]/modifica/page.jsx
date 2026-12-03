@@ -2,7 +2,7 @@
 
 import { RiErrorWarningLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { FormBug } from "@/components/form-bug";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,12 +10,13 @@ import { richiesta } from "@/lib/richiesta";
 
 function Contenuto() {
   const { id } = useParams();
+  const { bfcacheId } = useRouter();
   const bug = useQuery({ queryKey: ["bug", id], queryFn: () => richiesta(`/bug/${id}`) });
 
   if (bug.isPending) {
     return <Skeleton className="h-96 w-full" />;
   }
-  if (bug.isError || !bug.data.mio) {
+  if (!bug.data?.mio) {
     return (
       <Alert variant="destructive">
         <RiErrorWarningLine />
@@ -27,7 +28,7 @@ function Contenuto() {
       </Alert>
     );
   }
-  return <FormBug bug={bug.data} />;
+  return <FormBug key={bfcacheId} bug={bug.data} />;
 }
 
 export default function PaginaModificaBug() {
