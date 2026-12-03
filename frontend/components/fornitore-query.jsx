@@ -4,6 +4,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SessioneScaduta } from "@/components/sessione-scaduta";
 
 function erroreDelClient(errore) {
   return errore?.stato >= 400 && errore?.stato < 500;
@@ -11,9 +12,16 @@ function erroreDelClient(errore) {
 
 export function FornitoreQuery({ children }) {
   const router = useRouter();
+  const [emailScaduta, setEmailScaduta] = useState(null);
   const [queryClient] = useState(() => {
     const quandoErrore = (errore) => {
-      if (errore?.stato === 401 && window.location.pathname !== "/accesso") {
+      if (errore?.stato !== 401 || window.location.pathname === "/accesso") {
+        return;
+      }
+      const io = queryClient.getQueryData(["io"]);
+      if (io) {
+        setEmailScaduta(io.email);
+      } else {
         queryClient.clear();
         router.replace("/accesso");
       }
@@ -30,9 +38,15 @@ export function FornitoreQuery({ children }) {
     return queryClient;
   });
 
+  function rientrato() {
+    setEmailScaduta(null);
+    queryClient.invalidateQueries();
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       {children}
+      {emailScaduta && <SessioneScaduta email={emailScaduta} rientrato={rientrato} />}
       <ReactQueryDevtools />
     </QueryClientProvider>
   );
