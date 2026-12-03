@@ -16,7 +16,7 @@ Metodo agile: ogni step aggiunge qualcosa che funziona e si prova. Ogni step ha 
 | 5 | Interfaccia React: account e bug | ✅ fatto | `react-bug` | 2b, 3, 4 |
 | 6 | Interfaccia React: ricerca e statistiche | ✅ fatto | `react-ricerca` | 5 |
 | 7 | CLI `dejabug cerca` | ✅ fatto | `cli` | 3 |
-| 8 | Deploy di backend e frontend | da fare | `deploy` | 6, 7 |
+| 8 | Deploy di backend e frontend | ✅ fatto | `deploy` | 6, 7 |
 | 9 | Rifinitura dell'MVP | da fare | `rifinitura` | 8 |
 
 Lo step 3 tocca file diversi dal 2 e dal 2b, e si può fare in qualsiasi momento dopo l'1. Il 4 aspetta il 2b, perché le statistiche contano le ripetizioni aperte dalla ricerca. La CLI (7) si può fare anche prima o insieme all'interfaccia React (5 e 6).
@@ -143,7 +143,7 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 
 **Finito quando:** `dejabug cerca` dà gli stessi risultati della ricerca web, e senza login dice di fare login.
 
-## 8 · Deploy di backend e frontend
+## 8 · Deploy di backend e frontend ✅
 
 **Obiettivo:** DejaBug è online, con un indirizzo pubblico in HTTPS, e la CLI lo usa.
 
