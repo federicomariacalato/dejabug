@@ -112,7 +112,7 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 
 **Obiettivo:** usi il diario dal browser, con meno click possibile.
 
-- Progetto in `frontend/`: registrazione, login (il token si salva nel browser), logout
+- Progetto in `frontend/`: registrazione, login (il token sta in un cookie `httpOnly`), logout
 - Struttura della bozza su Claude Design: barra in alto, sidebar a sinistra, contenuto al centro.
 - Elenco dei miei bug, dettaglio, form di creazione e modifica:
   - campi obbligatori segnalati;
@@ -147,12 +147,12 @@ Dopo il confronto con un senior developer (30 nov) l'MVP è cambiato: l'app deve
 
 **Obiettivo:** DejaBug è online, con un indirizzo pubblico in HTTPS, e la CLI lo usa.
 
-- Scegliere il database (Supabase, Neon o simili) ed eseguire `schema.sql`.
-- Scegliere dove far girare FastAPI (Render o simili), con `DATABASE_URL` e `CHIAVE_SEGRETA_JWT` impostati sul servizio.
-- Scegliere dove pubblicare il frontend React, con l'indirizzo dell'API online.
-- CORS aperto solo all'indirizzo del frontend. `/salute` serve al servizio per controllare che l'app sia viva.
+- Database su Supabase, in Irlanda, creato con `schema.sql`.
+- FastAPI su Vercel (https://dejabug-api.vercel.app), con `DATABASE_URL` e `CHIAVE_SEGRETA_JWT` impostati sul servizio. `/salute` serve a controllare che l'app sia viva.
+- Frontend su Vercel (https://dejabug.vercel.app), con `API_URL` verso il backend.
+- Niente CORS: il browser parla solo con le rotte `/api` di Next, che inoltrano a FastAPI.
 - La CLI punta all'indirizzo online.
-- Nel `README`: come si ricrea tutto da zero in pochi minuti.
+- Nei `README`: come si ricrea tutto da zero in pochi minuti.
 
 **Finito quando:** dal browser, sull'indirizzo pubblico, ti registri, fai login, crei un bug e lo ritrovi con la ricerca; `dejabug cerca` dà gli stessi risultati.
 
