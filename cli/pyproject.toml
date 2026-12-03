@@ -1,0 +1,29 @@
+# pyproject.toml · Dice a pip come installare la CLI
+# e come si chiama il comando.
+
+[build-system]
+requires = ["setuptools>=84"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dejabug"
+version = "0.1.0"
+description = "Cerca dal terminale gli errori che hai già risolto"
+requires-python = ">=3.13"
+dependencies = [
+    "typer==0.29.3",  # comandi, domande e password nascosta
+    "httpx==0.29.0",  # richieste al backend
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+# scrivere "dejabug" nel terminale avvia app, che sta in dejabug/comandi.py
+[project.scripts]
+dejabug = "dejabug.comandi:app"
+
+[tool.setuptools]
+packages = ["dejabug"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

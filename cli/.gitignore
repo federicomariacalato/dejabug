@@ -1,0 +1,13 @@
+# .gitignore · I file che Git non deve vedere.
+
+# Ambiente virtuale di Python
+.venv/
+
+# File generati da Python, da pip e da pytest
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# File di sistema di macOS
+.DS_Store
