@@ -1,6 +1,6 @@
 "use client";
 
-import { RiAddLine, RiBarChartHorizontalLine, RiListUnordered, RiLogoutBoxRLine } from "@remixicon/react";
+import { RiLineChartLine, RiListUnordered, RiLogoutBoxRLine } from "@remixicon/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,8 +18,7 @@ import { richiesta } from "@/lib/richiesta";
 
 const VOCI = [
   { indirizzo: "/", etichetta: "I miei bug", Icona: RiListUnordered },
-  { indirizzo: "/bug/nuovo", etichetta: "Nuovo bug", Icona: RiAddLine },
-  { indirizzo: "/statistiche", etichetta: "Statistiche", Icona: RiBarChartHorizontalLine },
+  { indirizzo: "/statistiche", etichetta: "Statistiche", Icona: RiLineChartLine },
 ];
 
 export function BarraLaterale() {
