@@ -1,3 +1,5 @@
+from collections import defaultdict
+from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -14,6 +16,7 @@ from app.schemi import Bug, BugDati, Ripetizione, con_una_riga_di_testo
 router = APIRouter(prefix="/bug", tags=["bug"])
 
 SOGLIA_SOMIGLIANZA = 0.8
+MASSIMO_RISULTATI = 50
 
 
 def trova_bug_visibile(db: Session, bug_id: int, utente: UtenteDB) -> BugDB:
@@ -55,33 +58,51 @@ def collega_tecnologie(db: Session, bug: BugDB, nomi: list[str]) -> None:
         db.add(BugTecnologiaDB(bug_id=bug.id, tecnologia_id=tecnologia.id))
 
 
-def bug_in_uscita(db: Session, bug: BugDB, utente: UtenteDB) -> Bug:
-    tecnologie = db.scalars(
-        select(TecnologiaDB.nome)
-        .join(BugTecnologiaDB, BugTecnologiaDB.tecnologia_id == TecnologiaDB.id)
-        .where(BugTecnologiaDB.bug_id == bug.id)
+def elenco_in_uscita(db: Session, bugs: Sequence[BugDB], utente: UtenteDB) -> list[Bug]:
+    id_bug = [bug.id for bug in bugs]
+    tecnologie = defaultdict(list)
+    for bug_id, nome in db.execute(
+        select(BugTecnologiaDB.bug_id, TecnologiaDB.nome)
+        .join(TecnologiaDB, TecnologiaDB.id == BugTecnologiaDB.tecnologia_id)
+        .where(BugTecnologiaDB.bug_id.in_(id_bug))
         .order_by(TecnologiaDB.nome)
-    ).all()
-    ripetizioni = db.scalar(
-        select(func.count(RipetizioneDB.id))
-        .where(RipetizioneDB.bug_id == bug.id)
-        .where(RipetizioneDB.utente_id == utente.id)
+    ):
+        tecnologie[bug_id].append(nome)
+    ripetizioni = dict(
+        db.execute(
+            select(RipetizioneDB.bug_id, func.count(RipetizioneDB.id))
+            .where(RipetizioneDB.bug_id.in_(id_bug))
+            .where(RipetizioneDB.utente_id == utente.id)
+            .group_by(RipetizioneDB.bug_id)
+        ).all()
     )
-    return Bug(
-        id=bug.id,
-        titolo=bug.titolo,
-        errore=bug.errore,
-        tipo_errore=bug.tipo_errore,
-        causa=bug.causa,
-        soluzione=bug.soluzione,
-        tecnologie=list(tecnologie),
-        pubblico=bug.pubblico,
-        mio=bug.utente_id == utente.id,
-        autore=db.get(UtenteDB, bug.utente_id).nome,
-        creato_il=bug.creato_il,
-        modificato_il=bug.modificato_il,
-        ripetizioni=ripetizioni,
+    autori = dict(
+        db.execute(
+            select(UtenteDB.id, UtenteDB.nome).where(UtenteDB.id.in_({bug.utente_id for bug in bugs}))
+        ).all()
     )
+    return [
+        Bug(
+            id=bug.id,
+            titolo=bug.titolo,
+            errore=bug.errore,
+            tipo_errore=bug.tipo_errore,
+            causa=bug.causa,
+            soluzione=bug.soluzione,
+            tecnologie=tecnologie[bug.id],
+            pubblico=bug.pubblico,
+            mio=bug.utente_id == utente.id,
+            autore=autori[bug.utente_id],
+            creato_il=bug.creato_il,
+            modificato_il=bug.modificato_il,
+            ripetizioni=ripetizioni.get(bug.id, 0),
+        )
+        for bug in bugs
+    ]
+
+
+def bug_in_uscita(db: Session, bug: BugDB, utente: UtenteDB) -> Bug:
+    return elenco_in_uscita(db, [bug], utente)[0]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -110,7 +131,7 @@ def elenco_bug(
         .where(BugDB.utente_id == utente.id)
         .order_by(BugDB.creato_il.desc(), BugDB.id.desc())
     ).all()
-    return [bug_in_uscita(db, bug, utente) for bug in bugs]
+    return elenco_in_uscita(db, bugs, utente)
 
 
 @router.get("/cerca")
@@ -135,8 +156,9 @@ def cerca_bug(
             )
         )
         .order_by(mio.desc(), somiglianza.desc(), BugDB.creato_il.desc(), BugDB.id.desc())
+        .limit(MASSIMO_RISULTATI)
     ).all()
-    return [bug_in_uscita(db, bug, utente) for bug in bugs]
+    return elenco_in_uscita(db, bugs, utente)
 
 
 @router.get("/{bug_id}")
