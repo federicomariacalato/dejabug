@@ -185,20 +185,20 @@ export function FormBug({ bug, erroreIniziale = "", dopoSalvataggio }) {
         )}
 
         <div className="flex flex-wrap items-center gap-3 border-t pt-6">
+          <p className="w-full text-xs text-muted-foreground">
+            I campi con <span className="text-destructive">*</span> sono obbligatori.
+          </p>
           <Button type="submit" size="lg" disabled={occupato}>
             {occupato ? "Salvataggio…" : "Salva il bug"}
           </Button>
           <Link href={bug ? `/bug/${bug.id}` : "/"} className={buttonVariants({ variant: "ghost", size: "lg" })}>
             Annulla
           </Link>
-          <span className="text-sm text-muted-foreground">
-            I campi con <span className="text-destructive">*</span> sono obbligatori.
-          </span>
         </div>
       </FieldGroup>
 
       <AlertDialog open={avvisoAperto} onOpenChange={setAvvisoAperto}>
-        <AlertDialogContent>
+        <AlertDialogContent className="data-[size=default]:sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogMedia>
               <RiAlertLine />
