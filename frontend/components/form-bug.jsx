@@ -39,10 +39,10 @@ function Etichetta({ per, obbligatorio, children }) {
   );
 }
 
-export function FormBug({ bug }) {
+export function FormBug({ bug, erroreIniziale = "", dopoSalvataggio }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [errore, setErrore] = useState(bug?.errore ?? "");
+  const [errore, setErrore] = useState(bug?.errore ?? erroreIniziale);
   const [titolo, setTitolo] = useState(bug?.titolo ?? "");
   const [causa, setCausa] = useState(bug?.causa ?? "");
   const [soluzione, setSoluzione] = useState(bug?.soluzione ?? "");
@@ -58,6 +58,7 @@ export function FormBug({ bug }) {
       queryClient.invalidateQueries({ queryKey: ["bug"] });
       queryClient.invalidateQueries({ queryKey: ["tecnologie"] });
       router.push(`/bug/${salvato.id}`);
+      dopoSalvataggio?.();
     },
   });
   const errori = { ...salva.error?.campi, ...erroriNelBrowser };
