@@ -4,7 +4,7 @@ import { RiAlertLine, RiErrorWarningLine } from "@remixicon/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { CampoTecnologie } from "@/components/campo-tecnologie";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -50,6 +50,7 @@ export function FormBug({ bug, erroreIniziale = "", dopoSalvataggio }) {
   const [pubblico, setPubblico] = useState(bug?.pubblico ?? false);
   const [avvisoAperto, setAvvisoAperto] = useState(false);
   const [erroriNelBrowser, setErroriNelBrowser] = useState({});
+  const [cambiaPagina, iniziaCambioPagina] = useTransition();
 
   const salva = useMutation({
     mutationFn: (dati) =>
@@ -57,12 +58,14 @@ export function FormBug({ bug, erroreIniziale = "", dopoSalvataggio }) {
     onSuccess: (salvato) => {
       queryClient.invalidateQueries({ queryKey: ["bug"] });
       queryClient.invalidateQueries({ queryKey: ["tecnologie"] });
-      router.push(`/bug/${salvato.id}`);
+      iniziaCambioPagina(() => router.push(`/bug/${salvato.id}`));
       dopoSalvataggio?.();
     },
   });
-  const errori = { ...salva.error?.campi, ...erroriNelBrowser };
-  const erroreGenerale = salva.error && Object.keys(salva.error.campi).length === 0;
+  const campi = salva.error?.campi ?? {};
+  const errori = { ...campi, ...erroriNelBrowser };
+  const erroreGenerale = salva.error && Object.keys(campi).length === 0;
+  const occupato = salva.isPending || cambiaPagina;
 
   function invia(evento) {
     evento.preventDefault();
@@ -181,8 +184,8 @@ export function FormBug({ bug, erroreIniziale = "", dopoSalvataggio }) {
         )}
 
         <div className="flex flex-wrap items-center gap-3 border-t pt-6">
-          <Button type="submit" size="lg" disabled={salva.isPending}>
-            {salva.isPending ? "Salvataggio…" : "Salva il bug"}
+          <Button type="submit" size="lg" disabled={occupato}>
+            {occupato ? "Salvataggio…" : "Salva il bug"}
           </Button>
           <Link href={bug ? `/bug/${bug.id}` : "/"} className={buttonVariants({ variant: "ghost", size: "lg" })}>
             Annulla
