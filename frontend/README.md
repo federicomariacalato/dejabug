@@ -3,7 +3,7 @@
 
 # DejaBug · frontend
 
-L'interfaccia web del diario dei bug: Next.js in JavaScript, Tailwind e shadcn, con TanStack Query per caricamento ed errori.
+L'interfaccia web del diario dei bug: Next.js in JavaScript, Tailwind e shadcn, con TanStack Query per caricamento ed errori e Recharts per i grafici.
 
 Serve **Node 22** (controlla con `node --version`) e il backend acceso: segui prima `backend/README.md`.
 
