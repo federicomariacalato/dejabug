@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import PaginaNuovoBug from "@/app/(diario)/bug/nuovo/page";
-import { FornitoreBozza } from "@/components/bozza-bug";
+import NuovoBug from "@/pagine/NuovoBug";
+import { FornitoreBozza } from "@/components/bug/BozzaBug";
 
 const push = vi.hoisted(() => vi.fn());
 
@@ -25,7 +25,7 @@ async function compilaESalva(rispostaDelSalvataggio) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <FornitoreBozza>
-        <PaginaNuovoBug />
+        <NuovoBug />
       </FornitoreBozza>
     </QueryClientProvider>,
   );

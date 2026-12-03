@@ -1,6 +1,6 @@
 import { Geist, JetBrains_Mono, Oxanium } from "next/font/google";
 import { ThemeProvider } from "next-themes";
-import { FornitoreQuery } from "@/components/fornitore-query";
+import { FornitoreQuery } from "@/components/FornitoreQuery";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });

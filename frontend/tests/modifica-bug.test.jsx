@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import PaginaModificaBug from "@/app/(diario)/bug/[id]/modifica/page";
+import ModificaBug from "@/pagine/ModificaBug";
 
 const navigazione = vi.hoisted(() => ({ push: vi.fn(), bfcacheId: "prima apertura" }));
 
@@ -52,7 +52,7 @@ function apriModifica() {
   const queryClient = new QueryClient();
   const disegna = () => (
     <QueryClientProvider client={queryClient}>
-      <PaginaModificaBug />
+      <ModificaBug />
     </QueryClientProvider>
   );
   const { rerender } = render(disegna());

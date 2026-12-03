@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CampoTecnologie } from "@/components/campo-tecnologie";
+import { CampoTecnologie } from "@/components/bug/CampoTecnologie";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,

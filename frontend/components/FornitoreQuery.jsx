@@ -4,7 +4,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SessioneScaduta } from "@/components/sessione-scaduta";
+import { SessioneScaduta } from "@/components/accesso/SessioneScaduta";
 
 function erroreDelClient(errore) {
   return errore?.stato >= 400 && errore?.stato < 500;

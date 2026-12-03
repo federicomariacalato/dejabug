@@ -13,6 +13,12 @@ Serve **Node 22** (controlla con `node --version`) e il backend acceso: segui pr
 4. Test: `npm test`
 5. Controllo dello stile del codice: `npm run lint`
 
+## Dove sta il codice
+
+- `app/`: gli indirizzi del sito. Ogni `page.jsx` richiama una pagina di `pagine/`.
+- `pagine/`: le pagine, una per file. Non si chiama `pages/` perché Next.js riserva quel nome.
+- `components/`: i componenti, divisi per argomento. In `ui/` ci sono quelli di shadcn.
+
 ## Come parla con il backend
 
 Il browser non chiama mai FastAPI direttamente. Chiama le rotte `/api/...` di Next, che leggono il token dal cookie `httpOnly` e inoltrano la richiesta a `API_URL` con l'header `Authorization: Bearer`. Così il JavaScript della pagina non vede mai il token, e il backend non ha bisogno del CORS.

@@ -2,8 +2,8 @@ import { focusManager, useQuery } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import PaginaModificaBug from "@/app/(diario)/bug/[id]/modifica/page";
-import { FornitoreQuery } from "@/components/fornitore-query";
+import ModificaBug from "@/pagine/ModificaBug";
+import { FornitoreQuery } from "@/components/FornitoreQuery";
 import { richiesta } from "@/lib/richiesta";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), bfcacheId: "apertura" }));
@@ -65,7 +65,7 @@ async function scriviEFaiScadere() {
   render(
     <FornitoreQuery>
       <NomeUtente />
-      <PaginaModificaBug />
+      <ModificaBug />
     </FornitoreQuery>,
   );
   const utente = userEvent.setup();

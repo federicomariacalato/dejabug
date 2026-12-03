@@ -1,7 +1,7 @@
 import { RiAddLine } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";
-import { Ricerca } from "@/components/ricerca";
+import { Ricerca } from "@/components/ricerca/Ricerca";
 import { buttonVariants } from "@/components/ui/button";
 import mascotte from "@/public/mascotte.png";
 

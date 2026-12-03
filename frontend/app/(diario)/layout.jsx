@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { BarraInAlto } from "@/components/barra-in-alto";
-import { BarraLaterale } from "@/components/barra-laterale";
-import { FornitoreBozza } from "@/components/bozza-bug";
+import { BarraInAlto } from "@/components/layout/BarraInAlto";
+import { BarraLaterale } from "@/components/layout/BarraLaterale";
+import { FornitoreBozza } from "@/components/bug/BozzaBug";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
 export default function LayoutDiario({ children }) {
