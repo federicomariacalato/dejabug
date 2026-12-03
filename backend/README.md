@@ -16,6 +16,16 @@ Serve **Python 3.13** (controlla con `python3 --version`) e un database PostgreS
 5. Avvia l'API: `fastapi dev app/main.py` (documentazione su http://127.0.0.1:8000/docs)
 6. Test: crea una volta il database vuoto `createdb dejabug_test`, poi `pytest`. I test lo svuotano e lo ricreano da `schema.sql` a ogni prova: non usare mai il database vero.
 
+## Dati di prova
+
+Riempiono un account già registrato con bug finti e aggiungono altri tre utenti con bug pubblici:
+
+- `python dati_di_prova.py carica email@account` li carica; ripeterlo non crea doppioni;
+- `python dati_di_prova.py togli email@account` li toglie e lascia i bug veri;
+- con `--online` in fondo, il comando chiede l'indirizzo e la password del database online.
+
+I testi sono in `bug_di_prova.py`.
+
 ## Metterlo online da zero
 
 Servono un account gratuito su Supabase (database) e uno su Vercel (backend e frontend). Prima il database, poi il backend, poi il frontend (vedi [`frontend/README.md`](../frontend/README.md)).
